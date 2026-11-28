@@ -571,7 +571,7 @@ export default function ReminderManagement({ showToast, setConfirmModal, onGoHom
               const status = getRuleStatus(rule);
               const beetle = beetleMap.get(rule.beetleId);
               return (
-                <div key={rule.id} className="beetle-item" style={{ alignItems: 'flex-start', gap: '12px' }}>
+                <div key={rule.id} className="beetle-item reminder-rule" style={{ alignItems: 'flex-start', gap: '12px' }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
                       <strong>{tv(rule.title || '甲虫提醒')}</strong>
@@ -586,17 +586,14 @@ export default function ReminderManagement({ showToast, setConfirmModal, onGoHom
                       {rule.lastSentAt && <span>{tr("上次发送")} {rule.lastSentAt}</span>}
                     </div>
                   </div>
-                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                    <button className="btn btn-ghost" type="button" onClick={() => handleSendNow(rule)} style={{ padding: '6px 10px', fontSize: '12px' }}>
-                      {tr("立即发送")}
-                    </button>
-                    <button className="btn btn-ghost" type="button" onClick={() => handleEditRule(rule)} style={{ padding: '6px 10px', fontSize: '12px' }}>
-                      {tr("编辑")}
-                    </button>
-                    <button className="btn btn-danger" type="button" onClick={() => handleDeleteRule(rule)} style={{ padding: '6px 10px', fontSize: '12px' }}>
-                      {tr("删除")}
-                    </button>
-                  </div>
+                  <details className="app-actions-disclosure reminder-rule-disclosure">
+                    <summary>{tr("更多操作")}</summary>
+                    <div className="app-actions-disclosure-content">
+                      <button className="btn btn-ghost btn-small" type="button" onClick={() => handleSendNow(rule)}>{tr("立即发送")}</button>
+                      <button className="btn btn-ghost btn-small" type="button" onClick={() => handleEditRule(rule)}>{tr("编辑")}</button>
+                      <button className="btn btn-danger btn-small" type="button" onClick={() => handleDeleteRule(rule)}>{tr("删除")}</button>
+                    </div>
+                  </details>
                 </div>
               );
             })}

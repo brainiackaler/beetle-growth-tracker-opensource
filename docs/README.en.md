@@ -324,17 +324,17 @@ and advanced reminder administration.
 ## 10. Using the application
 
 1. Register or sign in. Each account can access only its own business data.
-2. Use the top-right language selector for system language, Simplified Chinese,
-   Traditional Chinese, or English.
+2. Open **Settings and account** in the top right to choose the system language,
+   Simplified Chinese, Traditional Chinese, or English. API endpoint settings and sign-out are there too.
 3. Add an individual beetle with its name, species, stage, source, and dates.
 4. Open its details to add weight, length, temperature, humidity, stage, notes,
    and photos, and review growth charts.
-5. Use Batches to organize individuals purchased or hatched together.
+5. Open **Overview** from the bottom navigation to organize individuals purchased or hatched together.
 6. Use Breeding to track pairing, eggs, hatching, and production history.
-7. Use Finances for purchases, consumables, equipment, sales, and profit/loss.
+7. Use **Finance** for purchases, consumables, equipment, sales, and profit/loss.
 8. Use Search to find individuals, batches, and related records.
-9. Configure recurring rules under Reminders and optionally link Bark or
-   Telegram.
+9. Configure recurring rules under **Reminders** and optionally link Bark or
+   Telegram. Open **More actions** on a rule to send, edit, or delete it.
 
 Deleting an individual, batch, or record may cascade to related data. Review the
 confirmation text and keep regular backups.

@@ -22,6 +22,7 @@ import BreedingOverview from './components/BreedingOverview';
 import ProductionHistoryPanel from './components/ProductionHistoryPanel';
 import { saveCapturedPhotoWithFeedback } from './utils/photoAlbum';
 import LanguageSwitcher from './components/LanguageSwitcher';
+import AppNavigation from './components/AppNavigation';
 import { translate as tr, translateValue as tv, useI18n } from './i18n';
 
 
@@ -2397,16 +2398,16 @@ export default function App() {
 
             <button className="btn btn-primary btn-small" onClick={handleEditBeetleClick}>{tr("✏️ 编辑甲虫")}</button>
 
-            <button className="btn btn-danger btn-small" onClick={handleDeleteBeetle}>{tr("🗑️ 删除甲虫")}</button>
-
-            <button
-              className="btn btn-ghost btn-small"
-              type="button"
-              title={tr("重新加载页面并获取最新版本")}
-              onClick={() => window.location.reload()}
-            >
-              {tr("🔄 刷新页面")}
-            </button>
+            <details className="app-actions-disclosure">
+              <summary>{tr("更多操作")}</summary>
+              <div className="app-actions-disclosure-content">
+                <button className="btn btn-ghost btn-small" type="button"
+                  title={tr("重新加载页面并获取最新版本")} onClick={() => window.location.reload()}>
+                  {tr("🔄 刷新页面")}
+                </button>
+                <button className="btn btn-danger btn-small" type="button" onClick={handleDeleteBeetle}>{tr("🗑️ 删除甲虫")}</button>
+              </div>
+            </details>
 
           </div>
 
@@ -2897,7 +2898,7 @@ export default function App() {
 
               {activeBeetle.beetleType !== '成虫' && (
 
-                <button className="btn btn-primary btn-small" onClick={handleOpenEmergenceRecord}>
+                <button className="btn btn-ghost btn-small" onClick={handleOpenEmergenceRecord}>
 
                   {tr("🪲 登记羽化")}
 
@@ -4035,6 +4036,9 @@ export default function App() {
 
 
 
+  const navigationTarget = getCurrentDetailReturnTarget();
+  const navigationView = navigationTarget === 'batch' ? 'home' : navigationTarget;
+
   return (
 
     <>
@@ -4128,210 +4132,35 @@ export default function App() {
 
         <>
 
-          {/* App Header */}
-
-          <header className="app-header">
-
-            <div className="brand" onClick={goHome} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
-
-              <img src={beetleLogo} alt="Logo" style={{ width: '28px', height: '28px', borderRadius: '6px', marginRight: '10px', border: '1px solid rgba(255,255,255,0.1)' }} />
-
-              <h1 className="brand-title">{tr("甲虫成长记录")}</h1>
-
-            </div>
-
-            <div className="app-header-controls" style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', justifyContent: 'center' }}>
-              <LanguageSwitcher compact />
-
-              <button
-
-                type="button"
-
-                className="btn btn-ghost"
-
-                onClick={() => setShowSearchModal(true)}
-
-                style={{
-
-                  padding: '6px 12px',
-
-                  fontSize: '13px',
-
-                  display: 'flex',
-
-                  alignItems: 'center',
-
-                  gap: '4px',
-
-                  height: '32px',
-
-                  borderRadius: '8px',
-
-                  border: '1px solid rgba(255,255,255,0.08)',
-
-                  background: 'rgba(255,255,255,0.03)',
-
-                  margin: 0
-
-                }}
-
-              >
-
-                {tr("🔍 搜索")}
-
-              </button>
-
-              <button
-
-                type="button"
-
-                className={`btn btn-ghost app-header-action ${currentView === 'breeding' ? 'is-active' : ''}`}
-
-                onClick={() => setCurrentView('breeding')}
-
-              >
-
-                {tr("🎀 繁殖")}
-
-              </button>
-
-              <button
-
-                type="button"
-
-                className="btn btn-ghost"
-
-                onClick={() => setCurrentView('reminders')}
-
-                style={{
-
-                  padding: '6px 12px',
-
-                  fontSize: '13px',
-
-                  display: 'flex',
-
-                  alignItems: 'center',
-
-                  gap: '4px',
-
-                  height: '32px',
-
-                  borderRadius: '8px',
-
-                  border: '1px solid rgba(255,255,255,0.08)',
-
-                  background: 'rgba(255,255,255,0.03)',
-
-                  margin: 0
-
-                }}
-
-              >
-
-                {tr("🔔 提醒")}
-
-              </button>
-
-              <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>👤 {currentUsername}</span>
-
-              <div className="status-indicator" style={{ cursor: 'pointer' }} onClick={() => setShowApiConfig(!showApiConfig)}>
-
-                <span className={`status-dot ${backendStatus}`}></span>
-
-                <span>{tr(backendStatus === 'connected' ? '已连接' : '连接失败')}</span>
-
-              </div>
-
-              <button
-
-                type="button"
-
-                className="btn btn-ghost"
-
-                onClick={handleLogout}
-
-                style={{
-
-                  padding: '6px 12px',
-
-                  fontSize: '13px',
-
-                  display: 'flex',
-
-                  alignItems: 'center',
-
-                  gap: '4px',
-
-                  height: '32px',
-
-                  borderRadius: '8px',
-
-                  border: '1px solid rgba(255,255,255,0.08)',
-
-                  background: 'rgba(255,255,255,0.03)',
-
-                  margin: 0
-
-                }}
-
-              >
-
-                {tr("🚪 退出")}
-
-              </button>
-
-            </div>
-
-          </header>
-
-
-
-      {/* Dynamic API Configuration Field */}
+          <AppNavigation
+            logo={beetleLogo}
+            activeView={navigationView}
+            username={currentUsername}
+            backendStatus={backendStatus}
+            showApiConfig={showApiConfig}
+            onGoHome={goHome}
+            onNavigate={setCurrentView}
+            onOpenSearch={() => setShowSearchModal(true)}
+            onToggleApiConfig={() => setShowApiConfig(value => !value)}
+            onLogout={handleLogout}
+          />
 
       {showApiConfig && (
-
-        <div className="card" style={{ marginBottom: '20px', animation: 'fadeIn 0.2s' }}>
-
-          <form onSubmit={handleUpdateApiBase} style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-
-            <div style={{ flex: 1 }}>
-
-              <label className="input-label">{tr("后端 API 地址")}</label>
-
-              <input
-
-                type="text"
-
-                className="input"
-
-                value={apiBase}
-
-                onChange={(e) => setApiBaseState(e.target.value)}
-
-                placeholder={tr("例如 http://192.168.1.100:8088")}
-
-                style={{ marginBottom: 0 }}
-
-              />
-
+        <div className="card" id="api-configuration">
+          <form className="shell-api-form" onSubmit={handleUpdateApiBase}>
+            <div className="shell-api-field">
+              <label className="input-label" htmlFor="shell-api-base">{tr("后端 API 地址")}</label>
+              <input id="shell-api-base" type="text" className="input" value={apiBase}
+                onChange={event => setApiBaseState(event.target.value)}
+                placeholder={tr("例如 http://192.168.1.100:8088")} />
             </div>
-
-            <div style={{ display: 'flex', gap: '8px', alignSelf: 'flex-end' }}>
-
+            <div className="shell-api-actions">
               <button type="submit" className="btn btn-primary">{tr("应用")}</button>
-
               <button type="button" className="btn btn-ghost" onClick={() => setShowApiConfig(false)}>{tr("取消")}</button>
-
             </div>
-
           </form>
-
         </div>
-
       )}
-
-
 
       {/* Global Search Modal */}
 
