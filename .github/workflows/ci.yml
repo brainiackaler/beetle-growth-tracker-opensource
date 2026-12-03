@@ -85,3 +85,39 @@ jobs:
       - uses: actions/checkout@v7
       - name: Build production image
         run: docker build --tag beetle-growth-tracker:ci .
+
+  release:
+    name: Publish GitHub Release
+    needs: [public-tree-safety, backend, frontend, docker-image]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: github-release-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Publish the verified revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/$GH_REPO/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "Skipping superseded commit $GITHUB_SHA (branch is at $head)"
+            exit 0
+          fi
+
+          tag="build-${GITHUB_SHA:0:12}"
+          draft=$(gh release view "$tag" --json isDraft --jq '.isDraft' 2>/dev/null || true)
+          if [[ "$draft" == false ]]; then
+            echo "$tag has already been published"
+            exit 0
+          fi
+          if [[ "$draft" == true ]]; then
+            gh release edit "$tag" --draft=false --latest
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --generate-notes --latest
+          fi
