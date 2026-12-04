@@ -1,4 +1,5 @@
 /* eslint-disable react-hooks/set-state-in-effect */
+import { LoadingSkeleton, PendingLabel } from './common/LoadingIndicator';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as api from '../utils/api';
 import { translate as tr, translateValue as tv } from '../i18n';
@@ -223,7 +224,7 @@ export default function BreedingOverview({ showToast, onGoHome, onSelectBeetle }
           </div>
         </div>
         <button className="btn btn-ghost btn-small" onClick={loadOverview} disabled={loading}>
-          {loading ? tr("刷新中…") : tr("↻ 刷新数据")}
+          <PendingLabel pending={loading} label={tr("刷新中…")}>{tr("↻ 刷新数据")}</PendingLabel>
         </button>
       </div>
 
@@ -325,10 +326,7 @@ export default function BreedingOverview({ showToast, onGoHome, onSelectBeetle }
       </div>
 
       {loading && femaleRows.length === 0 ? (
-        <div className="card breeding-state-card" aria-live="polite">
-          <span className="breeding-loading-dot" />
-          {tr("正在汇总繁殖记录…")}
-        </div>
+        <div className="card breeding-state-card"><LoadingSkeleton label={tr("正在汇总繁殖记录…")} /></div>
       ) : error && femaleRows.length === 0 ? (
         <div className="card breeding-state-card breeding-state-error">
           <strong>{tr("数据暂时加载失败")}</strong>

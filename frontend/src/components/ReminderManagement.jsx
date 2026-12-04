@@ -1,4 +1,5 @@
 /* eslint-disable react-hooks/set-state-in-effect */
+import { PendingLabel } from './common/LoadingIndicator';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as api from '../utils/api';
 import { translate as tr, translateValue as tv } from '../i18n';
@@ -396,10 +397,10 @@ export default function ReminderManagement({ showToast, setConfirmModal, onGoHom
         </label>
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           <button className="btn btn-primary" type="submit" disabled={savingSettings}>
-            {savingSettings ? tr("保存中...") : tr("保存设置")}
+            <PendingLabel pending={savingSettings} label={tr("保存中...")}>{tr("保存设置")}</PendingLabel>
           </button>
           <button className="btn btn-ghost" type="button" onClick={handleTest} disabled={testing || !settings.barkDeviceKey.trim()}>
-            {testing ? tr("发送中...") : tr("测试推送")}
+            <PendingLabel pending={testing} label={tr("发送中...")}>{tr("测试推送")}</PendingLabel>
           </button>
         </div>
       </form>
@@ -451,10 +452,10 @@ export default function ReminderManagement({ showToast, setConfirmModal, onGoHom
             </label>
             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
               <button className="btn btn-primary" type="button" onClick={handleSaveTelegramSettings} disabled={!!telegramAction}>
-                {telegramAction === 'saving' ? tr("保存中...") : tr("保存设置")}
+                <PendingLabel pending={telegramAction === 'saving'} label={tr("保存中...")}>{tr("保存设置")}</PendingLabel>
               </button>
               <button className="btn btn-ghost" type="button" onClick={handleTestTelegram} disabled={!!telegramAction || !telegram.enabled}>
-                {telegramAction === 'testing' ? tr("发送中...") : tr("测试推送")}
+                <PendingLabel pending={telegramAction === 'testing'} label={tr("发送中...")}>{tr("测试推送")}</PendingLabel>
               </button>
               <button className="btn btn-danger" type="button" onClick={handleUnbindTelegram} disabled={!!telegramAction}>
                 {telegramAction === 'unbinding' ? tr("解绑中...") : tr("解绑")}
@@ -468,11 +469,11 @@ export default function ReminderManagement({ showToast, setConfirmModal, onGoHom
             </div>
             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
               <button className="btn btn-primary" type="button" onClick={handleStartTelegramBinding} disabled={!!telegramAction}>
-                {telegramAction === 'binding' ? tr("正在生成...") : tr("绑定 Telegram")}
+                <PendingLabel pending={telegramAction === 'binding'} label={tr("正在生成...")}>{tr("绑定 Telegram")}</PendingLabel>
               </button>
               {(telegramBindUrl || telegramAction === 'refreshing') && (
                 <button className="btn btn-ghost" type="button" onClick={handleRefreshTelegramStatus} disabled={!!telegramAction}>
-                  {telegramAction === 'refreshing' ? tr("检查中...") : tr("我已点击 Start，检查绑定")}
+                  <PendingLabel pending={telegramAction === 'refreshing'} label={tr("检查中...")}>{tr("我已点击 Start，检查绑定")}</PendingLabel>
                 </button>
               )}
               {telegramBindUrl && (
@@ -549,7 +550,7 @@ export default function ReminderManagement({ showToast, setConfirmModal, onGoHom
         </label>
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           <button className="btn btn-primary" type="submit" disabled={savingRule}>
-            {savingRule ? tr("保存中...") : editingId ? tr("保存修改") : tr("创建提醒")}
+            <PendingLabel pending={savingRule} label={tr("保存中...")}>{tr(editingId ? '保存修改' : '创建提醒')}</PendingLabel>
           </button>
           {editingId && (
             <button className="btn btn-ghost" type="button" onClick={handleCancelEdit}>

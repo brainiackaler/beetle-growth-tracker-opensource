@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from './common/LoadingIndicator';
 import { formatBeijingDateTime } from '../utils/dateTime';
 import { translate as tr } from '../i18n';
 
@@ -72,7 +73,7 @@ export default function ProductionHistoryPanel({ history = [], loading = false }
       </div>
 
       {loading ? (
-        <div className="production-history-state">{tr("正在加载历史记录…")}</div>
+        <div className="production-history-state"><LoadingSkeleton label={tr("正在加载历史记录…")} /></div>
       ) : history.length === 0 ? (
         <div className="production-history-state">
           {tr("这条记录还没有历史；下次编辑保存后会自动开始记录。")}

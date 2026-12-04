@@ -1,5 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 
+import LoadingIndicator, { LoadingSkeleton } from './components/common/LoadingIndicator';
 import { useState, useEffect, useRef, useCallback } from 'react';
 
 import * as api from './utils/api';
@@ -2316,15 +2317,12 @@ export default function App() {
 
           <div className="card">
 
-            <div className="empty-state" role={detailError ? 'alert' : 'status'}>
+            <div className="empty-state" role={detailLoading ? undefined : detailError ? 'alert' : 'status'}>
 
-              <div className="empty-state-icon">{detailLoading ? '⏳' : '⚠️'}</div>
-
-              <div className="empty-state-text">
-
-                {detailLoading ? tr("正在加载甲虫详情…") : tr("甲虫详情暂时无法显示")}
-
-              </div>
+              {detailLoading ? <LoadingSkeleton label={tr("正在加载甲虫详情…")} /> : <>
+                <div className="empty-state-icon" aria-hidden="true">⚠️</div>
+                <div className="empty-state-text">{tr("甲虫详情暂时无法显示")}</div>
+              </>}
 
               {!detailLoading && detailError && (
 
@@ -4631,9 +4629,7 @@ export default function App() {
 
         }}>
 
-          <div className="spinner" style={{ width: '40px', height: '40px', border: '4px solid rgba(255,255,255,0.1)', borderTop: '4px solid var(--accent-color)', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
-
-          <div style={{ marginTop: '16px', color: '#fff', fontSize: '14px', fontWeight: 'bold', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>{tr("加载中...")}</div>
+          <LoadingIndicator className="is-large" label={tr("加载中...")} />
 
         </div>
 

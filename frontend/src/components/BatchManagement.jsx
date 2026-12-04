@@ -1,4 +1,5 @@
 /* eslint-disable react-hooks/set-state-in-effect */
+import { LoadingSkeleton, PendingLabel } from './common/LoadingIndicator';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import * as api from '../utils/api';
 import { translate as tr, translateValue as tv } from '../i18n';
@@ -516,7 +517,7 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
         </div>
 
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>{tr("加载中...")}</div>
+          <LoadingSkeleton label={tr("加载中...")} />
         ) : detailsError ? (
           <div role="alert" style={{ textAlign: 'center', padding: '28px 20px', marginBottom: '16px', color: 'var(--text-secondary)', background: 'rgba(255,107,107,0.08)', border: '1px solid rgba(255,107,107,0.3)', borderRadius: '12px' }}>
             <div style={{ color: '#ff8787', fontWeight: '700', marginBottom: '8px' }}>{tr("批次详情暂时加载失败")}</div>
@@ -541,7 +542,7 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
                       {movingBeetles ? tr("分配中...") : tr("批量分配")}
                     </button>
                     <button className="btn-ghost" onClick={handleDeleteSelectedBeetles} disabled={deletingBeetles} style={{ padding: '4px 10px', fontSize: '12px', borderRadius: '16px', background: 'rgba(255,107,107,0.16)', color: '#ff8787' }}>
-                      {deletingBeetles ? tr("删除中...") : tr("批量删除")}
+                      <PendingLabel pending={deletingBeetles} label={tr("删除中...")}>{tr("批量删除")}</PendingLabel>
                     </button>
                   </>
                 )}
@@ -623,7 +624,7 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
                       {movingCosts ? tr("分配中...") : tr("批量分配")}
                     </button>
                     <button className="btn-ghost" onClick={handleDeleteSelectedCosts} disabled={deletingCosts} style={{ padding: '4px 10px', fontSize: '12px', borderRadius: '16px', background: 'rgba(255,107,107,0.16)', color: '#ff8787' }}>
-                      {deletingCosts ? tr("删除中...") : tr("批量删除")}
+                      <PendingLabel pending={deletingCosts} label={tr("删除中...")}>{tr("批量删除")}</PendingLabel>
                     </button>
                   </>
                 )}

@@ -1,4 +1,5 @@
 /* eslint-disable react-hooks/set-state-in-effect */
+import { PendingLabel } from './common/LoadingIndicator';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import * as api from '../utils/api';
 import DateInputWithClear from './common/DateInputWithClear';
@@ -1152,7 +1153,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
                 style={{ flex: 1, padding: '16px', fontSize: '16px', borderRadius: '12px' }}
                 disabled={isSubmitting}
               >
-                {isSubmitting ? tr("正在保存...") : (editingCostId ? tr("保存修改") : tr("确认录入"))}
+                <PendingLabel pending={isSubmitting} label={tr("正在保存...")}>{tr(editingCostId ? '保存修改' : '确认录入')}</PendingLabel>
               </button>
               {editingCostId && (
                 <button

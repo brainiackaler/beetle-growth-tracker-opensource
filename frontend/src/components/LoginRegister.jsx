@@ -1,3 +1,4 @@
+import { PendingLabel } from './common/LoadingIndicator';
 import { useState } from 'react';
 import * as api from '../utils/api';
 import { translate as tr } from '../i18n';
@@ -82,7 +83,7 @@ export default function LoginRegister({ onLoginSuccess }) {
             }}
             disabled={loading}
           >
-            {tr(loading ? '处理中...' : (isLogin ? '登 录' : '注 册'))}
+            <PendingLabel pending={loading} label={tr("处理中...")}>{tr(isLogin ? '登 录' : '注 册')}</PendingLabel>
           </button>
         </form>
 

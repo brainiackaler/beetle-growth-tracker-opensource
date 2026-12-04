@@ -1,3 +1,4 @@
+import LoadingIndicator from './LoadingIndicator';
 import { useEffect, useRef, useState } from 'react';
 import { translate as tr } from '../../i18n';
 
@@ -109,7 +110,7 @@ export default function ImageAnnotationModal({ imageUrl, onClose, onSave }) {
         </div>
 
         <div className="annotation-canvas-wrap">
-          {!isReady && !error && <span className="annotation-loading">{tr("图片加载中...")}</span>}
+          {!isReady && !error && <LoadingIndicator className="annotation-loading" label={tr("图片加载中...")} />}
           {error && <span className="annotation-error">{error}</span>}
           <canvas
             ref={canvasRef}

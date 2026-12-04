@@ -1,0 +1,74 @@
+/* Keep loading messages available to assistive technology. */
+.loading-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.loading-indicator,
+.pending-label {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+}
+
+.loading-indicator {
+  min-width: 24px;
+  min-height: 24px;
+  color: var(--accent-color);
+}
+
+.loading-ring {
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: loading-ring-spin 0.8s linear infinite;
+}
+
+.loading-indicator.is-large .loading-ring {
+  width: 36px;
+  height: 36px;
+  border-width: 3px;
+}
+
+.pending-label > :not(.loading-sr-only) { grid-area: 1 / 1; }
+.pending-label-size { visibility: hidden; }
+
+.loading-skeleton {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 440px);
+  margin-inline: auto;
+  padding: 12px 4px;
+}
+
+.loading-skeleton-line {
+  height: 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-secondary) 25%, transparent);
+  animation: loading-skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.loading-skeleton-line:nth-of-type(2) { width: 52%; height: 16px; }
+.loading-skeleton-line:nth-of-type(4) { width: 73%; }
+
+@keyframes loading-ring-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes loading-skeleton-pulse {
+  50% { opacity: .45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-ring,
+  .loading-skeleton-line { animation: none; }
+}
