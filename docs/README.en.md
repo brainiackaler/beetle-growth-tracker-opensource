@@ -225,6 +225,17 @@ production deployments.
 Use external MySQL/TiDB on platforms that rebuild sleeping instances, lack
 persistent disks, or run multiple replicas.
 
+### 6.3 Telegram reminder index
+
+The default `JPA_DDL_AUTO=update` creates a composite index for `/status` and
+`/reminders`. If you manage the schema manually, check for an equivalent index
+before running the following statement.
+
+```sql
+CREATE INDEX idx_reminder_user_enabled_due
+    ON reminder_rule (user_id, enabled, next_reminder_date, created_at DESC);
+```
+
 ## 7. Photo storage
 
 ### 7.1 Local storage (default)

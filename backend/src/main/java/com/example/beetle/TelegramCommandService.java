@@ -1,9 +1,9 @@
 package com.example.beetle;
 
+import com.example.beetle.ReminderRuleRepository.TelegramPreview;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -30,19 +30,26 @@ public class TelegramCommandService {
 
     @Transactional
     public String handle(String chatId, String command) {
+        String normalizedCommand = clean(command).toLowerCase(Locale.ROOT);
+        boolean status = "status".equals(normalizedCommand);
+        if (status || "reminders".equals(normalizedCommand)) {
+            String cleanChatId = clean(chatId);
+            if (cleanChatId.isEmpty()) {
+                return bindingRequiredMessage();
+            }
+            List<TelegramPreview> preview = reminderRepository.findTelegramPreview(
+                    cleanChatId, status ? 1 : REMINDER_PREVIEW_LIMIT);
+            if (preview.isEmpty()) {
+                return bindingRequiredMessage();
+            }
+            return status ? buildStatus(preview.get(0)) : buildReminderList(preview);
+        }
+
         Optional<NotificationSetting> settingOptional = findSetting(chatId);
         if (!settingOptional.isPresent()) {
             return bindingRequiredMessage();
         }
-
         NotificationSetting setting = settingOptional.get();
-        String normalizedCommand = clean(command).toLowerCase(Locale.ROOT);
-        if ("reminders".equals(normalizedCommand)) {
-            return buildReminderList(setting.getUserId());
-        }
-        if ("status".equals(normalizedCommand)) {
-            return buildStatus(setting);
-        }
         if ("pause".equals(normalizedCommand)) {
             return pause(setting);
         }
@@ -73,16 +80,14 @@ public class TelegramCommandService {
         return "Telegram 通知已恢复。\n以后到期的甲虫养护提醒会继续发送到这里。";
     }
 
-    private String buildStatus(NotificationSetting setting) {
-        List<ReminderRule> activeRules = findActiveRules(setting.getUserId());
+    private String buildStatus(TelegramPreview nextRule) {
         StringBuilder result = new StringBuilder();
         result.append("Telegram 通知：")
-                .append(Boolean.TRUE.equals(setting.getTelegramEnabled()) ? "已启用" : "已暂停")
+                .append(Boolean.TRUE.equals(nextRule.getTelegramEnabled()) ? "已启用" : "已暂停")
                 .append("\n启用中的提醒：")
-                .append(activeRules.size())
+                .append(nextRule.getActiveCount())
                 .append(" 条");
-        if (!activeRules.isEmpty()) {
-            ReminderRule nextRule = activeRules.get(0);
+        if (nextRule.getActiveCount() > 0) {
             result.append("\n下一条：")
                     .append(displayDate(nextRule))
                     .append(" · ")
@@ -91,19 +96,18 @@ public class TelegramCommandService {
         return result.toString();
     }
 
-    private String buildReminderList(Long userId) {
-        List<ReminderRule> activeRules = findActiveRules(userId);
-        if (activeRules.isEmpty()) {
+    private String buildReminderList(List<TelegramPreview> preview) {
+        long activeCount = preview.get(0).getActiveCount();
+        if (activeCount == 0) {
             return "当前没有启用中的提醒。\n可以回到甲虫成长记录网页新建提醒。";
         }
 
         StringBuilder result = new StringBuilder();
         result.append("近期启用提醒（共 ")
-                .append(activeRules.size())
+                .append(activeCount)
                 .append(" 条）：\n");
-        int previewCount = Math.min(activeRules.size(), REMINDER_PREVIEW_LIMIT);
-        for (int index = 0; index < previewCount; index++) {
-            ReminderRule rule = activeRules.get(index);
+        for (int index = 0; index < preview.size(); index++) {
+            TelegramPreview rule = preview.get(index);
             result.append("\n")
                     .append(index + 1)
                     .append(". ")
@@ -114,22 +118,12 @@ public class TelegramCommandService {
                 result.append("\n   每 ").append(rule.getIntervalDays()).append(" 天");
             }
         }
-        if (activeRules.size() > previewCount) {
+        if (activeCount > preview.size()) {
             result.append("\n\n另有 ")
-                    .append(activeRules.size() - previewCount)
+                    .append(activeCount - preview.size())
                     .append(" 条，请在网页中查看。");
         }
         return result.toString();
-    }
-
-    private List<ReminderRule> findActiveRules(Long userId) {
-        List<ReminderRule> result = new ArrayList<>();
-        for (ReminderRule rule : reminderRepository.findByUserIdOrderByNextReminderDateAscCreatedAtDesc(userId)) {
-            if (Boolean.TRUE.equals(rule.getEnabled())) {
-                result.add(rule);
-            }
-        }
-        return result;
     }
 
     private Optional<NotificationSetting> findSetting(String chatId) {
@@ -154,12 +148,12 @@ public class TelegramCommandService {
                 + "/help - 查看帮助";
     }
 
-    private String displayDate(ReminderRule rule) {
+    private String displayDate(TelegramPreview rule) {
         String date = clean(rule.getNextReminderDate());
         return date.isEmpty() ? "日期未设置" : date;
     }
 
-    private String displayTitle(ReminderRule rule) {
+    private String displayTitle(TelegramPreview rule) {
         String title = clean(rule.getTitle());
         return title.isEmpty() ? "甲虫提醒" : title;
     }

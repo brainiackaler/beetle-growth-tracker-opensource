@@ -3,14 +3,18 @@ package com.example.beetle;
 import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.Id;
+import javax.persistence.Index;
 import javax.persistence.PrePersist;
 import javax.persistence.PreUpdate;
+import javax.persistence.Table;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 
 @Entity
+@Table(indexes = @Index(name = "idx_reminder_user_enabled_due",
+        columnList = "user_id, enabled, next_reminder_date, created_at DESC"))
 public class ReminderRule {
     @Id
     private String id;
@@ -26,9 +30,11 @@ public class ReminderRule {
     private String message;
 
     private Integer intervalDays;
+    @Column(name = "next_reminder_date")
     private String nextReminderDate;
     private Boolean enabled = true;
     private String lastSentAt;
+    @Column(name = "created_at")
     private String createdAt;
     private String updatedAt;
 

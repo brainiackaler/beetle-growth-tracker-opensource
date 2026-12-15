@@ -208,6 +208,16 @@ DB_PASSWORD=replace-with-a-private-password
 无持久磁盘、会自动休眠重建或需要多副本的云平台应使用外部 MySQL/TiDB，不要使用容器
 内 H2。
 
+### 6.3 Telegram 提醒查询索引
+
+默认的 `JPA_DDL_AUTO=update` 会为 `/status` 和 `/reminders` 创建联合索引。
+如果手动管理表结构，确认没有等效索引后可执行以下语句。
+
+```sql
+CREATE INDEX idx_reminder_user_enabled_due
+    ON reminder_rule (user_id, enabled, next_reminder_date, created_at DESC);
+```
+
 ## 7. 图片存储
 
 ### 7.1 本地存储（默认）

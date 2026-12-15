@@ -1,95 +1,125 @@
 package com.example.beetle;
 
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.context.annotation.Import;
 
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
-@ExtendWith(MockitoExtension.class)
+@DataJpaTest(showSql = false, properties = {
+        "spring.jpa.properties.hibernate.generate_statistics=true",
+        "logging.level.org.hibernate.engine.internal.StatisticalLoggingSessionEventListener=OFF"
+})
+@Import(TelegramCommandService.class)
 class TelegramCommandServiceTest {
-    @Mock
-    private NotificationSettingRepository settingRepository;
-
-    @Mock
-    private ReminderRuleRepository reminderRepository;
-
+    @Autowired
+    private TestEntityManager em;
+    @Autowired
     private TelegramCommandService commandService;
-    private NotificationSetting setting;
 
     @BeforeEach
-    void setUp() {
-        commandService = new TelegramCommandService(settingRepository, reminderRepository);
-        setting = new NotificationSetting();
-        setting.setId("setting-1");
+    void bindChat() {
+        NotificationSetting setting = new NotificationSetting();
         setting.setUserId(1L);
         setting.setTelegramChatId("123456789");
         setting.setTelegramEnabled(true);
+        em.persist(setting);
     }
 
     @Test
-    void remindersListsOnlyEnabledRules() {
-        ReminderRule first = reminder("第一条", "2026-07-26", true);
-        ReminderRule disabled = reminder("已停用", "2026-07-27", false);
-        ReminderRule second = reminder("第二条", "2026-07-28", true);
-        when(settingRepository.findByTelegramChatId("123456789")).thenReturn(Optional.of(setting));
-        when(reminderRepository.findByUserIdOrderByNextReminderDateAscCreatedAtDesc(1L))
-                .thenReturn(Arrays.asList(first, disabled, second));
+    void previewsCountOnlyOwnActiveRulesAndLimitRowsInOneQuery() {
+        reminder(2L, "其他账号", "2026-07-01", true);
+        reminder(1L, "已停用", "2026-07-02", false);
+        reminder(1L, "较早创建", "2026-07-03", true).setCreatedAt("2026-06-01 08:00:00");
+        reminder(1L, "较晚创建", "2026-07-03", true).setCreatedAt("2026-06-02 08:00:00");
+        for (int day = 4; day <= 9; day++) {
+            reminder(1L, "提醒" + day, "2026-07-0" + day, true);
+        }
+        em.flush();
+        em.clear();
 
-        String reply = commandService.handle("123456789", "reminders");
-
-        assertTrue(reply.contains("第一条"));
-        assertTrue(reply.contains("第二条"));
-        assertFalse(reply.contains("已停用"));
+        assertEquals("Telegram 通知：已启用\n启用中的提醒：8 条\n下一条：2026-07-03 · 较晚创建",
+                preview(" STATUS ", 1));
+        assertEquals("近期启用提醒（共 8 条）：\n" +
+                "\n1. 2026-07-03 · 较晚创建\n   每 14 天" +
+                "\n2. 2026-07-03 · 较早创建\n   每 14 天" +
+                "\n3. 2026-07-04 · 提醒4\n   每 14 天" +
+                "\n4. 2026-07-05 · 提醒5\n   每 14 天" +
+                "\n5. 2026-07-06 · 提醒6\n   每 14 天" +
+                "\n\n另有 3 条，请在网页中查看。", preview("reminders", 5));
     }
 
     @Test
-    void pauseDisablesTelegramDelivery() {
-        when(settingRepository.findByTelegramChatId("123456789")).thenReturn(Optional.of(setting));
+    void simultaneousRulesHaveTheSameFirstResultAtBothLimits() {
+        for (String id : Arrays.asList("b", "a")) {
+            ReminderRule rule = new ReminderRule();
+            rule.setId(id);
+            rule.setUserId(1L);
+            rule.setTitle("提醒" + id);
+            rule.setNextReminderDate("2026-07-03");
+            rule.setCreatedAt("2026-06-01 08:00:00");
+            em.persist(rule);
+        }
+        assertTrue(commandService.handle("123456789", "status").endsWith("2026-07-03 · 提醒a"));
+        assertTrue(commandService.handle("123456789", "reminders").contains("1. 2026-07-03 · 提醒a"));
+    }
 
-        String reply = commandService.handle("123456789", "pause");
+    @Test
+    void emptyPreviewDoesNotLoseBindingOrExposeOtherUsers() {
+        reminder(1L, "已停用", "2026-07-01", false);
+        reminder(2L, "其他账号", "2026-07-02", true);
+        assertEquals("Telegram 通知：已启用\n启用中的提醒：0 条", commandService.handle("123456789", "status"));
+        assertTrue(commandService.handle("123456789", "reminders").contains("当前没有启用中的提醒"));
+    }
 
-        assertFalse(setting.getTelegramEnabled());
-        assertTrue(reply.contains("已暂停"));
-        verify(settingRepository).save(setting);
+    @Test
+    void pauseAndResumeAreReflectedImmediatelyWithoutHidingRules() {
+        reminder(1L, "开产房", "2026-07-26", true);
+        assertTrue(commandService.handle("123456789", "pause").contains("已暂停"));
+        assertEquals("Telegram 通知：已暂停\n启用中的提醒：1 条\n下一条：2026-07-26 · 开产房",
+                commandService.handle("123456789", "status"));
+        assertEquals("近期启用提醒（共 1 条）：\n\n1. 2026-07-26 · 开产房\n   每 14 天",
+                commandService.handle("123456789", "reminders"));
+        assertTrue(commandService.handle("123456789", "resume").contains("已恢复"));
+        assertTrue(commandService.handle("123456789", "status").contains("已启用"));
     }
 
     @Test
     void unboundAccountCannotReadReminders() {
-        when(settingRepository.findByTelegramChatId("999")).thenReturn(Optional.empty());
-
-        String reply = commandService.handle("999", "reminders");
-
-        assertTrue(reply.contains("尚未绑定"));
+        reminder(1L, "开产房", "2026-07-26", true);
+        for (String command : Arrays.asList("status", "reminders")) {
+            assertTrue(commandService.handle("999", command).contains("尚未绑定"));
+            assertTrue(commandService.handle(" ", command).contains("尚未绑定"));
+        }
     }
 
-    @Test
-    void statusShowsNextActiveReminder() {
-        when(settingRepository.findByTelegramChatId("123456789")).thenReturn(Optional.of(setting));
-        when(reminderRepository.findByUserIdOrderByNextReminderDateAscCreatedAtDesc(1L))
-                .thenReturn(Collections.singletonList(reminder("开产房", "2026-07-26", true)));
-
-        String reply = commandService.handle("123456789", "status");
-
-        assertTrue(reply.contains("已启用"));
-        assertTrue(reply.contains("2026-07-26 · 开产房"));
+    private String preview(String command, int expectedRows) {
+        Statistics stats = em.getEntityManager().getEntityManagerFactory()
+                .unwrap(SessionFactory.class).getStatistics();
+        stats.clear();
+        String reply = commandService.handle(" 123456789 ", command);
+        assertEquals(1, stats.getPrepareStatementCount());
+        assertEquals(0, stats.getEntityLoadCount());
+        assertEquals(expectedRows, Arrays.stream(stats.getQueries())
+                .mapToLong(query -> stats.getQueryStatistics(query).getExecutionRowCount()).sum());
+        return reply;
     }
 
-    private ReminderRule reminder(String title, String date, boolean enabled) {
+    private ReminderRule reminder(long userId, String title, String date, boolean enabled) {
         ReminderRule rule = new ReminderRule();
+        rule.setUserId(userId);
         rule.setTitle(title);
         rule.setNextReminderDate(date);
         rule.setIntervalDays(14);
         rule.setEnabled(enabled);
-        return rule;
+        return em.persist(rule);
     }
 }
