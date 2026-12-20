@@ -2558,3 +2558,8 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--accent-color);
     text-align: left;
   }
 }
+
+/* Apply a floor only to controls measured below 16px; never shrink intentionally large text. */
+html.ios-app-shell [data-ios-text-floor] { font-size: max(16px, 1rem) !important; }
+/* Single-finger pan remains native. */
+html.ios-app-shell { touch-action: pan-x pan-y; }
