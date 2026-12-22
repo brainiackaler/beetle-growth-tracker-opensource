@@ -25,10 +25,10 @@ export function parseVoiceText(text) {
 
   // 3. 解析饲养温度 (支持: "温度24.5", "温 24.5", "24.5度", "24.5℃")
   const tempMatch =
-    text.match(/(?:温度|室温|温)\s*(\d+(?:\.\d+)?)/) ||
-    text.match(/(\d+(?:\.\d+)?)\s*(?:℃|度|摄氏度)/);
+    text.match(/(?:温度|室温|温)\s*((?:负|零下|[-−])?\s*\d+(?:\.\d+)?)/) ||
+    text.match(/((?:负|零下|[-−])?\s*\d+(?:\.\d+)?)\s*(?:℃|度|摄氏度)/);
   if (tempMatch) {
-    result.temperature = tempMatch[1];
+    result.temperature = tempMatch[1].replace(/\s/g, '').replace(/^(负|零下|−)/, '-');
   }
 
   // 4. 解析湿度 (支持: "湿度65", "湿 65", "65%", "百分之65")

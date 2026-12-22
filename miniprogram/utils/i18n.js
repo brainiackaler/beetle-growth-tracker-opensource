@@ -9,6 +9,8 @@ const NATIVE_LANGUAGE_LABELS = {
 
 const MESSAGES = {
   'zh-CN': {
+    createCollapse: "收起建档表单",
+    clearDate: "清除日期",
     interfaceLanguage: '界面语言',
     followSystem: '跟随系统',
     appTitle: '甲虫成长记录',
@@ -56,6 +58,7 @@ const MESSAGES = {
     humidityPlaceholder: '💧 湿度 %',
     recordNotesPlaceholder: '📝 备注，例如 换土、蜕皮、进食、异常情况',
     photos: '📸 照片',
+    removePhoto: '移除照片',
     cameraAlbum: '拍照 / 相册',
     saveRecord: '✨ 保存记录',
     history: '历史记录',
@@ -97,6 +100,8 @@ const MESSAGES = {
     other: '其他'
   },
   'zh-TW': {
+    createCollapse: "收起建檔表單",
+    clearDate: "清除日期",
     interfaceLanguage: '介面語言',
     followSystem: '跟隨系統',
     appTitle: '甲蟲成長記錄',
@@ -144,6 +149,7 @@ const MESSAGES = {
     humidityPlaceholder: '💧 濕度 %',
     recordNotesPlaceholder: '📝 備註，例如 換土、蛻皮、進食、異常情況',
     photos: '📸 相片',
+    removePhoto: '移除相片',
     cameraAlbum: '拍照 / 相簿',
     saveRecord: '✨ 儲存記錄',
     history: '歷史記錄',
@@ -185,6 +191,8 @@ const MESSAGES = {
     other: '其他'
   },
   en: {
+    createCollapse: "Hide form",
+    clearDate: "Clear date",
     interfaceLanguage: 'Interface Language',
     followSystem: 'Follow System',
     appTitle: 'Beetle Growth Tracker',
@@ -232,6 +240,7 @@ const MESSAGES = {
     humidityPlaceholder: '💧 Humidity %',
     recordNotesPlaceholder: '📝 Notes, e.g. substrate, molt, feeding, issues',
     photos: '📸 Photos',
+    removePhoto: 'Remove photo',
     cameraAlbum: 'Camera / Photos',
     saveRecord: '✨ Save Record',
     history: 'History',

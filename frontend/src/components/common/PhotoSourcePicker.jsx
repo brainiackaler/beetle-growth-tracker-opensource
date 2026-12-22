@@ -25,7 +25,7 @@ export default function PhotoSourcePicker({
           capture="environment"
           disabled={disabled}
           onChange={handleChange('camera')}
-          style={{ display: 'none' }}
+          className="photo-input"
         />
         <span className="img-add-icon">📷</span>
         <span className="img-add-text">{tr(cameraLabel)}</span>
@@ -37,7 +37,7 @@ export default function PhotoSourcePicker({
           accept="image/*"
           disabled={disabled}
           onChange={handleChange('album')}
-          style={{ display: 'none' }}
+          className="photo-input"
         />
         <span className="img-add-icon">🖼️</span>
         <span className="img-add-text">{tr(albumLabel)}</span>

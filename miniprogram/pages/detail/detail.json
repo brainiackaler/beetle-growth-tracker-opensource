@@ -1,8 +1,8 @@
 {
   "navigationBarTitleText": "成长记录",
   "enablePullDownRefresh": true,
-  "backgroundColorTop": "#0a1a0a",
-  "backgroundColor": "#0a1a0a",
+  "backgroundColorTop": "@background",
+  "backgroundColor": "@background",
   "usingComponents": {
     "growth-chart": "/components/growth-chart/growth-chart"
   }

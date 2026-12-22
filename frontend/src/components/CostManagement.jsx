@@ -1,4 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
+import { Dialog, PhotoPreview } from './common/Dialog';
+import { getTodayString } from '../utils/dateTime';
+import { cardButton } from '../utils/interaction';
 import { PendingLabel } from './common/LoadingIndicator';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import * as api from '../utils/api';
@@ -171,24 +174,28 @@ const getCategoryLabel = (category) => (
   '📦 其他'
 );
 
+function readCostBeetles(value) {
+  if (!value) return null;
+  try {
+    const list = JSON.parse(value);
+    return Array.isArray(list) && list.every(item => item && typeof item === 'object' && !Array.isArray(item)) ? list : null;
+  } catch {
+    return null;
+  }
+}
+
 const getCostBeetleSummary = (cost) => {
-  if (cost.beetlesInfo) {
-    try {
-      const beetles = JSON.parse(cost.beetlesInfo);
-      if (Array.isArray(beetles) && beetles.length > 0) {
-        return beetles
-          .map(b => [
-            b.name || tr('未命名'),
-            tv(b.species),
-            b.subspecies ? `(${tv(b.subspecies)})` : '',
-            tv(b.stage || b.beetleType),
-            tv(b.gender)
-          ].filter(Boolean).join(' '))
-          .join(tr('、'));
-      }
-    } catch {
-      // Fall back to legacy single-beetle fields.
-    }
+  const beetles = readCostBeetles(cost.beetlesInfo);
+  if (beetles?.length) {
+    return beetles
+      .map(b => [
+        b.name || tr('未命名'),
+        tv(b.species),
+        b.subspecies ? `(${tv(b.subspecies)})` : '',
+        tv(b.stage || b.beetleType),
+        tv(b.gender)
+      ].filter(Boolean).join(' '))
+      .join(tr('、'));
   }
   return [
     cost.beetleName,
@@ -199,17 +206,17 @@ const getCostBeetleSummary = (cost) => {
   ].filter(Boolean).join(' ');
 };
 
-export default function CostManagement({ showToast, setConfirmModal, editingCostIdGlobal, clearEditingCostIdGlobal, onGoHome, initialBatchName }) {
+export default function CostManagement({ showToast, setConfirmModal, editingCostIdGlobal, clearEditingCostIdGlobal, onBackToBatch, initialSubView, initialBatchName }) {
   const [costs, setCosts] = useState([]);
   const [activeTab, setActiveTab] = useState('EXPENSE');
-  const [selectedBatch, setSelectedBatch] = useState('All');
+  const [selectedBatch, setSelectedBatch] = useState(initialBatchName || 'All');
   const [selectedCostIds, setSelectedCostIds] = useState([]);
   const [bulkBatchName, setBulkBatchName] = useState('');
   const [bulkMoving, setBulkMoving] = useState(false);
 
   const [form, setForm] = useState({
     type: 'EXPENSE',
-    recordDate: new Date().toISOString().split('T')[0],
+    recordDate: getTodayString(),
     batchName: (initialBatchName && initialBatchName !== '无批次') ? initialBatchName : '',
     items: [
       {
@@ -240,13 +247,24 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
   const [returnSubView, setReturnSubView] = useState('summary');
 
   // 'summary' | 'add' | 'list'
-  const [subView, setSubView] = useState('summary');
+  const [subView, setSubView] = useState(initialSubView);
+  useEffect(() => {
+    document.querySelector('.app-content')?.scrollTo(0, 0);
+  }, [subView]);
   const [allBatches, setAllBatches] = useState([]);
   const [localBatches, setLocalBatches] = useState([]);
   const [allBeetles, setAllBeetles] = useState([]);
   const [beetlePickerIndex, setBeetlePickerIndex] = useState(null);
   const [manualBeetle, setManualBeetle] = useState(() => createEmptyCostBeetle());
   const [showManualBeetleForm, setShowManualBeetleForm] = useState(false);
+  const manualHeading = useRef(null);
+  const manualButton = useRef(null);
+  const wasAdding = useRef(false);
+  useEffect(() => {
+    if (showManualBeetleForm) manualHeading.current?.focus();
+    else if (wasAdding.current) manualButton.current?.focus();
+    wasAdding.current = showManualBeetleForm;
+  }, [showManualBeetleForm]);
 
   const loadData = useCallback(async () => {
     try {
@@ -277,7 +295,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
         setActiveTab(costToEdit.type);
         setForm({
           type: costToEdit.type,
-          recordDate: costToEdit.recordDate || new Date().toISOString().split('T')[0],
+          recordDate: costToEdit.recordDate || getTodayString(),
           batchName: costToEdit.batchName || '',
           items: [{
             category: costToEdit.category || (costToEdit.type === 'EXPENSE' ? 'WOOD_CHIPS' : 'SALE'),
@@ -292,9 +310,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
             beetleSize: costToEdit.beetleSize || '',
             beetleInstar: costToEdit.beetleInstar || 'L1',
             isCustomSpecies: costToEdit.beetleSpecies ? !COMMON_SPECIES.includes(costToEdit.beetleSpecies) : false,
-            beetles: costToEdit.beetlesInfo
-              ? (() => { try { return JSON.parse(costToEdit.beetlesInfo); } catch { return []; } })()
-              : [{
+            beetles: readCostBeetles(costToEdit.beetlesInfo) ?? [{
                   name: costToEdit.beetleName || '',
                   species: costToEdit.beetleSpecies || '',
                   stage: costToEdit.beetleStage || '成虫',
@@ -471,6 +487,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
 
     if (submitLockRef.current) return;
 
@@ -635,7 +652,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
 
       setForm({
         type: form.type,
-        recordDate: new Date().toISOString().split('T')[0],
+        recordDate: getTodayString(),
         batchName: (form.batchName === '新批次' || !form.batchName) ? '' : form.batchName,
         items: [{
           category: form.type === 'EXPENSE' ? 'WOOD_CHIPS' : 'SALE',
@@ -677,7 +694,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
 
     setForm({
       type: c.type,
-      recordDate: c.recordDate || new Date().toISOString().split('T')[0],
+      recordDate: c.recordDate || getTodayString(),
       batchName: c.batchName || '',
       items: [{
         category: c.category || (c.type === 'EXPENSE' ? 'WOOD_CHIPS' : 'SALE'),
@@ -692,7 +709,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
         beetleSize: c.beetleSize || '',
         beetleInstar: c.beetleInstar || 'L1',
         isCustomSpecies: c.beetleSpecies ? !COMMON_SPECIES.includes(c.beetleSpecies) : false,
-        beetles: c.beetlesInfo ? JSON.parse(c.beetlesInfo) : [{
+        beetles: readCostBeetles(c.beetlesInfo) ?? [{
           name: c.beetleName || '',
           species: c.beetleSpecies || '',
           stage: c.beetleStage || '成虫',
@@ -747,11 +764,11 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
 
 
   const baseBatches = Array.from(new Set([...costs.map(c => c.batchName).filter(Boolean), ...allBatches, ...localBatches]));
-  if (initialBatchName && initialBatchName !== '无批次' && !baseBatches.includes(initialBatchName)) {
+  if (initialBatchName && !baseBatches.includes(initialBatchName)) {
     baseBatches.push(initialBatchName);
   }
   const uniqueBatches = baseBatches;
-  const filteredCosts = selectedBatch === 'All' ? costs : costs.filter(c => c.batchName === selectedBatch);
+  const filteredCosts = selectedBatch === 'All' ? costs : costs.filter(c => (c.batchName || '无批次') === selectedBatch);
   const sortedFilteredCosts = useMemo(() => sortByRecordDateDesc(filteredCosts), [filteredCosts]);
   const bulkBatchOptions = Array.from(new Set(['无批次', ...uniqueBatches])).filter(name => selectedBatch === 'All' || name !== selectedBatch);
 
@@ -765,7 +782,12 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
     return { totalExpense, totalIncome, profit: totalIncome - totalExpense };
   }, [filteredCosts]);
 
+  const returnToBatch = onBackToBatch && (subView === 'summary' || (subView === 'add' && initialSubView === 'add'));
   const handleBack = () => {
+    if (returnToBatch) {
+      onBackToBatch();
+      return;
+    }
     if (subView === 'list') {
       setSubView('summary');
     } else {
@@ -775,50 +797,51 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
   };
 
   return (
-    <div className="view-container fade-in">
-      <div className="view-header" style={{ marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        {subView !== 'summary' ? (
-          <button className="btn-back" onClick={handleBack}>{tr("🔙 返回")}</button>
-        ) : (
-          <h2 className="view-title" style={{ margin: 0 }}>{tr("财务管理")}</h2>
+    <div className="view-container fade-in costs-view" data-section={subView}>
+      <div className="view-header cost-header">
+        {subView === 'summary' && <h2 className="view-title">{tr("财务管理")}</h2>}
+        {(subView !== 'summary' || returnToBatch) && (
+          <button className="btn-back" onClick={handleBack}>
+            {tr(returnToBatch ? '← 返回批次' : '🔙 返回')}
+          </button>
         )}
-        <button className="btn btn-ghost" onClick={onGoHome}>
-          {tr("🏠 返回首页")}
-        </button>
+        {subView !== 'add' && (
+          <select
+            aria-label={tr('批次')}
+            className="input"
+            value={selectedBatch}
+            onChange={e => {
+              setSelectedBatch(e.target.value);
+              setSelectedCostIds([]);
+              setBulkBatchName('');
+            }}
+          >
+            <option value="All">{tr("全部批次")}</option>
+            {uniqueBatches.map(b => (
+              <option key={b} value={b}>{tv(b)}</option>
+            ))}
+          </select>
+        )}
       </div>
 
       {subView === 'summary' && (
         <>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '16px' }}>
-            <select
-              className="input"
-              value={selectedBatch}
-              onChange={e => setSelectedBatch(e.target.value)}
-              style={{ width: '180px', margin: 0, padding: '8px 12px', fontSize: '13px' }}
-            >
-              <option value="All">{tr("全部批次")}</option>
-              {uniqueBatches.map(b => (
-                <option key={b} value={b}>{tv(b)}</option>
-              ))}
-            </select>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '32px' }}>
+          <div className="cost-metrics">
             <div className="card" style={{ padding: '16px 8px', textAlign: 'center', background: 'linear-gradient(135deg, rgba(255, 107, 107, 0.1) 0%, rgba(255, 107, 107, 0.02) 100%)', border: '1px solid rgba(255, 107, 107, 0.2)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', boxShadow: '0 8px 32px rgba(0,0,0,0.1)' }}>
               <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(255, 107, 107, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px' }}>💸</div>
-              <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.7)', fontWeight: '500' }}>{tr("总支出")}</div>
-              <div style={{ fontSize: 'clamp(16px, 4.5vw, 26px)', fontWeight: '800', color: '#ff6b6b', fontFamily: 'system-ui', letterSpacing: '-0.5px' }}>¥{dynamicSummary.totalExpense.toFixed(2)}</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: '500' }}>{tr("总支出")}</div>
+              <div style={{ fontSize: 'clamp(16px, 4.5vw, 26px)', fontWeight: '800', color: 'var(--cost-expense)', fontFamily: 'system-ui', letterSpacing: '-0.5px' }}>¥{dynamicSummary.totalExpense.toFixed(2)}</div>
             </div>
             <div className="card" style={{ padding: '16px 8px', textAlign: 'center', background: 'linear-gradient(135deg, rgba(81, 207, 102, 0.1) 0%, rgba(81, 207, 102, 0.02) 100%)', border: '1px solid rgba(81, 207, 102, 0.2)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', boxShadow: '0 8px 32px rgba(0,0,0,0.1)' }}>
               <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(81, 207, 102, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px' }}>💰</div>
-              <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.7)', fontWeight: '500' }}>{tr("总收入")}</div>
-              <div style={{ fontSize: 'clamp(16px, 4.5vw, 26px)', fontWeight: '800', color: '#51cf66', fontFamily: 'system-ui', letterSpacing: '-0.5px' }}>¥{dynamicSummary.totalIncome.toFixed(2)}</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: '500' }}>{tr("总收入")}</div>
+              <div style={{ fontSize: 'clamp(16px, 4.5vw, 26px)', fontWeight: '800', color: 'var(--cost-income)', fontFamily: 'system-ui', letterSpacing: '-0.5px' }}>¥{dynamicSummary.totalIncome.toFixed(2)}</div>
             </div>
             <div className="card" style={{ padding: '16px 8px', textAlign: 'center', background: 'linear-gradient(135deg, rgba(77, 171, 247, 0.1) 0%, rgba(77, 171, 247, 0.02) 100%)', border: '1px solid rgba(77, 171, 247, 0.2)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', boxShadow: '0 8px 32px rgba(0,0,0,0.1)' }}>
               <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(77, 171, 247, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px' }}>⚖️</div>
-              <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.7)', fontWeight: '500' }}>{tr("当前盈亏")}</div>
-              <div style={{ fontSize: 'clamp(16px, 4.5vw, 26px)', fontWeight: '800', color: dynamicSummary.profit >= 0 ? '#51cf66' : '#ff6b6b', fontFamily: 'system-ui', letterSpacing: '-0.5px' }}>
-                {dynamicSummary.profit >= 0 ? '+' : ''}¥{dynamicSummary.profit.toFixed(2)}
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: '500' }}>{tr("当前盈亏")}</div>
+              <div style={{ fontSize: 'clamp(16px, 4.5vw, 26px)', fontWeight: '800', color: dynamicSummary.profit >= 0 ? 'var(--cost-income)' : 'var(--cost-expense)', fontFamily: 'system-ui', letterSpacing: '-0.5px' }}>
+                {dynamicSummary.profit >= 0 ? '+' : '-'}¥{Math.abs(dynamicSummary.profit).toFixed(2)}
               </div>
             </div>
           </div>
@@ -842,6 +865,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
           <div style={{ display: 'inline-flex', background: 'rgba(0,0,0,0.3)', borderRadius: '30px', padding: '6px', gap: '8px' }}>
             <button
               type="button"
+              aria-pressed={activeTab === 'EXPENSE'}
               onClick={() => handleTabChange('EXPENSE')}
               style={{
                 padding: '10px 24px',
@@ -849,8 +873,8 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
                 fontWeight: '600',
                 border: 'none',
                 borderRadius: '24px',
-                background: activeTab === 'EXPENSE' ? '#ff6b6b' : 'transparent',
-                color: activeTab === 'EXPENSE' ? '#fff' : 'rgba(255,255,255,0.6)',
+                background: activeTab === 'EXPENSE' ? '#9e3544' : 'transparent',
+                color: activeTab === 'EXPENSE' ? '#fff' : 'var(--text-secondary)',
                 cursor: 'pointer',
                 transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                 boxShadow: activeTab === 'EXPENSE' ? '0 4px 12px rgba(255,107,107,0.3)' : 'none'
@@ -860,6 +884,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
             </button>
             <button
               type="button"
+              aria-pressed={activeTab === 'INCOME'}
               onClick={() => handleTabChange('INCOME')}
               style={{
                 padding: '10px 24px',
@@ -867,8 +892,8 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
                 fontWeight: '600',
                 border: 'none',
                 borderRadius: '24px',
-                background: activeTab === 'INCOME' ? '#51cf66' : 'transparent',
-                color: activeTab === 'INCOME' ? '#fff' : 'rgba(255,255,255,0.6)',
+                background: activeTab === 'INCOME' ? '#14663e' : 'transparent',
+                color: activeTab === 'INCOME' ? '#fff' : 'var(--text-secondary)',
                 cursor: 'pointer',
                 transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                 boxShadow: activeTab === 'INCOME' ? '0 4px 12px rgba(81,207,102,0.3)' : 'none'
@@ -884,7 +909,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
         <div style={{ padding: '24px' }}>
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {/* Global Fields */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '16px', background: 'rgba(255,255,255,0.03)', padding: '16px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(150px, 100%), 1fr))', gap: '16px', background: 'rgba(255,255,255,0.03)', padding: '16px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
               <DateInputWithClear
                 label={tr("记录日期")}
                 value={form.recordDate}
@@ -932,7 +957,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
                       newItems.splice(index, 1);
                       setForm({...form, items: newItems});
                     }}
-                    style={{ position: 'absolute', top: '12px', right: '12px', background: 'transparent', border: 'none', color: '#ff6b6b', cursor: 'pointer', fontSize: '18px' }}
+                    style={{ position: 'absolute', top: '12px', right: '12px', background: 'transparent', border: 'none', color: 'var(--cost-expense)', cursor: 'pointer', fontSize: '18px' }}
                   >
                     🗑️
                   </button>
@@ -940,7 +965,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
 
                 <h4 style={{ margin: '0 0 16px 0', fontSize: '15px', color: 'var(--accent-color)' }}>{tr("明细项 #")}{index + 1}</h4>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '16px' }}>
                   <div className="form-group">
                     <label className="input-label">{tr("分类")}</label>
                     <select className="select" value={item.category} onChange={e => {
@@ -988,7 +1013,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
 
                 {/* Wood Chips Specific */}
                 {item.category === 'WOOD_CHIPS' && (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '16px', marginTop: '16px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(150px, 100%), 1fr))', gap: '16px', marginTop: '16px' }}>
                     <div className="form-group">
                       <label className="input-label">{tr("木屑品牌")}</label>
                       <select className="select" value={item.woodType} onChange={e => {
@@ -1062,7 +1087,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
                           <button
                             type="button"
                             onClick={() => removeItemBeetle(index, bIdx)}
-                            style={{ background: 'transparent', border: 'none', color: '#ff6b6b', cursor: 'pointer', fontSize: '13px', flexShrink: 0 }}
+                            style={{ background: 'transparent', border: 'none', color: 'var(--cost-expense)', cursor: 'pointer', fontSize: '13px', flexShrink: 0 }}
                           >
                             {tr("移除")}
                           </button>
@@ -1094,7 +1119,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
               <button
                 type="button"
                 className="btn-ghost"
-                style={{ padding: '12px', borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.2)', color: 'rgba(255,255,255,0.7)', borderRadius: '12px' }}
+                style={{ padding: '12px', borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.2)', color: 'var(--text-secondary)', borderRadius: '12px' }}
                 onClick={() => {
                   const newItems = [...form.items, {
                     category: activeTab === 'EXPENSE' ? 'WOOD_CHIPS' : 'SALE',
@@ -1115,12 +1140,12 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
               <label className="input-label">{tr("📸 附带照片 (选填)")}</label>
               <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                 {selectedImages.map((img, idx) => (
-                  <div key={idx} style={{ position: 'relative', width: '80px', height: '80px', borderRadius: '8px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.1)' }}>
+                  <div key={idx} className="photo-sample">
                     <img src={img.previewUrl} alt="preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     <button
                       type="button"
                       onClick={() => handleRemoveSelectedImage(idx)}
-                      style={{ position: 'absolute', top: 0, right: 0, background: 'rgba(0,0,0,0.6)', color: 'white', border: 'none', width: '24px', height: '24px', cursor: 'pointer' }}
+                      className="img-remove" aria-label={tr("移除照片")}
                     >
                       ×
                     </button>
@@ -1158,19 +1183,9 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
               {editingCostId && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setEditingCostId(null);
-                    setSubView('list');
-                  }}
-                  className="btn"
-                  style={{
-                    background: 'rgba(255,255,255,0.1)',
-                    color: '#fff',
-                    border: '1px solid rgba(255,255,255,0.2)',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    flex: 1
-                  }}
+                  onClick={handleBack}
+                    className="btn btn-ghost"
+                    style={{ flex: 1 }}
                 >
                   {tr("取消编辑")}
                 </button>
@@ -1182,8 +1197,8 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
       )}
 
       {subView === 'list' && (
-        <div className="card" style={{ padding: '24px', background: 'rgba(30, 41, 59, 0.5)', border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px' }}>
+        <div className="card" style={{ padding: '24px', background: 'var(--glass)', border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
+          <div className="transaction-heading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
             <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span>📊</span> {tr("收支明细")}
             </h3>
@@ -1197,7 +1212,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
               </button>
               {selectedCostIds.length > 0 && (
                 <>
-                  <span style={{ fontSize: '13px', color: 'rgba(255,255,255,0.6)' }}>{tr("已选")} {selectedCostIds.length} {tr("条")}</span>
+                  <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{tr("已选")} {selectedCostIds.length} {tr("条")}</span>
                   <select className="input" value={bulkBatchName} onChange={e => setBulkBatchName(e.target.value)} style={{ width: '140px', margin: 0, padding: '6px 10px', fontSize: '12px' }}>
                     <option value="">{tr("目标批次")}</option>
                     {bulkBatchOptions.map(name => <option key={name} value={name}>{tv(name)}</option>)}
@@ -1207,7 +1222,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
                   </button>
                 </>
               )}
-              <div style={{ fontSize: '13px', color: 'rgba(255,255,255,0.5)' }}>{tr("共")} {sortedFilteredCosts.length} {tr("条记录")}</div>
+              <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{tr("共")} {sortedFilteredCosts.length} {tr("条记录")}</div>
             </div>
           </div>
         {sortedFilteredCosts.length === 0 ? (
@@ -1219,20 +1234,15 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
               const isExpense = c.type === 'EXPENSE';
               const selected = selectedCostIds.includes(c.id);
               return (
-              <div key={c.id} style={{
-                display: 'grid',
-                gridTemplateColumns: '28px minmax(0, 1fr) minmax(116px, auto)',
-                gap: '14px',
-                alignItems: 'start',
-                padding: '18px',
+              <div key={c.id} className="transaction-row" style={{
                 background: selected ? 'rgba(93,189,138,0.12)' : 'rgba(255,255,255,0.03)',
                 borderRadius: '16px',
                 border: selected ? '1px solid rgba(93,189,138,0.45)' : '1px solid rgba(255,255,255,0.05)',
                 transition: 'transform 0.2s, background 0.2s',
                 boxShadow: '0 4px 20px rgba(0,0,0,0.1)'
               }}>
-                  <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', paddingTop: '8px' }}>
-                    <input type="checkbox" checked={selected} onChange={() => toggleCostSelection(c.id)} style={{ width: '18px', height: '18px' }} />
+                  <label>
+                    <input type="checkbox" aria-label={tr("选择") + " " + c.recordDate + " " + c.amount} checked={selected} onChange={() => toggleCostSelection(c.id)} style={{ width: '18px', height: '18px' }} />
                   </label>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
@@ -1243,7 +1253,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
                         fontWeight: '700',
                         letterSpacing: '0.5px',
                         background: isExpense ? 'rgba(255,107,107,0.1)' : 'rgba(81,207,102,0.1)',
-                        color: isExpense ? '#ff6b6b' : '#51cf66',
+                        color: isExpense ? 'var(--cost-expense)' : 'var(--cost-income)',
                         border: `1px solid ${isExpense ? 'rgba(255,107,107,0.2)' : 'rgba(81,207,102,0.2)'}`
                       }}>
                         {isExpense ? tr("支出") : tr("收入")}
@@ -1253,7 +1263,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
                       </span>
                     </div>
                     {(c.category === 'SALE' || c.category === 'BEETLE_PURCHASE') && beetleSummary && (
-                      <div style={{ fontSize: '13px', color: 'rgba(255,255,255,0.82)', background: 'rgba(0,0,0,0.18)', padding: '9px 12px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.05)', overflowWrap: 'anywhere', lineHeight: 1.5 }}>
+                      <div style={{ fontSize: '13px', color: 'var(--text-secondary)', background: 'rgba(0,0,0,0.18)', padding: '9px 12px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.05)', overflowWrap: 'anywhere', lineHeight: 1.5 }}>
                         🪲 {beetleSummary}
                       </div>
                     )}
@@ -1262,26 +1272,26 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
                         {c.imageUrls.split(',').filter(u=>u).map((url, i) => {
                           const fullUrl = url.startsWith('http') ? url : api.getApiBase() + url;
                           return (
-                            <div key={i} style={{ width: '70px', height: '70px', borderRadius: '10px', overflow: 'hidden', cursor: 'pointer', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 2px 8px rgba(0,0,0,0.2)' }} onClick={() => setLightboxUrl(fullUrl)}>
+                            <div key={i} style={{ width: '70px', height: '70px', borderRadius: '10px', overflow: 'hidden', cursor: 'pointer', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 2px 8px rgba(0,0,0,0.2)' }} {...cardButton} onClick={() => setLightboxUrl(fullUrl)}>
                               <img src={fullUrl} alt="record" style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.3s' }} onMouseOver={e => e.currentTarget.style.transform = 'scale(1.1)'} onMouseOut={e => e.currentTarget.style.transform = 'scale(1)'} />
                             </div>
                           );
                         })}
                       </div>
                     )}
-                    <div style={{ fontSize: '13px', color: 'rgba(255,255,255,0.45)', marginTop: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       📅 {c.recordDate}
                     </div>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '12px', flexShrink: 0 }}>
-                    <div style={{ fontWeight: '900', fontSize: '22px', color: isExpense ? '#ff8787' : '#69db7c', whiteSpace: 'nowrap', fontFamily: 'system-ui', lineHeight: 1.1 }}>
+                  <div className="transaction-actions">
+                    <div style={{ fontWeight: '900', fontSize: '22px', color: isExpense ? 'var(--cost-expense)' : 'var(--cost-income)', whiteSpace: 'nowrap', fontFamily: 'system-ui', lineHeight: 1.1 }}>
                       {isExpense ? '-' : '+'}¥{c.amount?.toFixed(2)}
                     </div>
                     <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                      <button onClick={() => handleEdit(c)} style={{ background: 'rgba(77,171,247,0.1)', border: '1px solid rgba(77,171,247,0.2)', color: '#74c0fc', cursor: 'pointer', padding: '7px 12px', borderRadius: '9px', fontSize: '13px', fontWeight: '700', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap', flexShrink: 0 }} onMouseOver={e => {e.currentTarget.style.background='rgba(77,171,247,0.2)'}} onMouseOut={e => {e.currentTarget.style.background='rgba(77,171,247,0.1)'}}>
+                      <button onClick={() => handleEdit(c)} style={{ background: 'rgba(77,171,247,0.1)', border: '1px solid rgba(77,171,247,0.2)', color: 'var(--info-ink)', cursor: 'pointer', padding: '7px 12px', borderRadius: '9px', fontSize: '13px', fontWeight: '700', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap', flexShrink: 0 }} onMouseOver={e => {e.currentTarget.style.background='rgba(77,171,247,0.2)'}} onMouseOut={e => {e.currentTarget.style.background='rgba(77,171,247,0.1)'}}>
                         {tr("✏️ 编辑")}
                       </button>
-                      <button onClick={() => handleDelete(c.id)} style={{ background: 'rgba(255,107,107,0.1)', border: '1px solid rgba(255,107,107,0.2)', color: '#ff8787', cursor: 'pointer', padding: '7px 12px', borderRadius: '9px', fontSize: '13px', fontWeight: '700', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap', flexShrink: 0 }} onMouseOver={e => {e.currentTarget.style.background='rgba(255,107,107,0.2)'}} onMouseOut={e => {e.currentTarget.style.background='rgba(255,107,107,0.1)'}}>
+                      <button onClick={() => handleDelete(c.id)} style={{ background: 'rgba(255,107,107,0.1)', border: '1px solid rgba(255,107,107,0.2)', color: 'var(--cost-expense)', cursor: 'pointer', padding: '7px 12px', borderRadius: '9px', fontSize: '13px', fontWeight: '700', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap', flexShrink: 0 }} onMouseOver={e => {e.currentTarget.style.background='rgba(255,107,107,0.2)'}} onMouseOut={e => {e.currentTarget.style.background='rgba(255,107,107,0.1)'}}>
                       {tr("🗑️ 删除")}
                     </button>
                     </div>
@@ -1298,11 +1308,11 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
         const currentItem = form.items[beetlePickerIndex] || {};
         const selectedBeetles = currentItem.beetles || [];
         return (
-          <div className="modal-overlay" onClick={closeBeetlePicker}>
-            <div className="card" onClick={e => e.stopPropagation()} style={{ width: '92%', maxWidth: '520px', maxHeight: '90vh', overflowY: 'auto', padding: '24px', background: 'rgba(15, 28, 15, 0.96)', border: '1px solid rgba(93, 189, 138, 0.25)', borderRadius: '16px', boxShadow: '0 20px 60px rgba(0,0,0,0.6)' }}>
+          <Dialog className="modal-overlay" label={tr("🪲 选择关联甲虫")} onClose={closeBeetlePicker}>
+            <div className="card cost-picker">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
                 <h3 style={{ margin: 0 }}>{tr("🪲 选择关联甲虫")}</h3>
-                <button type="button" onClick={closeBeetlePicker} style={{ background: 'transparent', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '22px' }}>×</button>
+                <button type="button" onClick={closeBeetlePicker} aria-label={tr("关闭")} style={{ background: 'transparent', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '22px' }}>×</button>
               </div>
 
               <div style={{ marginBottom: '18px' }}>
@@ -1314,7 +1324,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
                     allBeetles.map(beetle => {
                       const checked = selectedBeetles.some(b => b.existingId === beetle.id);
                       return (
-                        <label key={beetle.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', background: checked ? 'rgba(93,189,138,0.16)' : 'rgba(255,255,255,0.04)', borderRadius: '8px', border: checked ? '1px solid rgba(93,189,138,0.45)' : '1px solid rgba(255,255,255,0.05)', cursor: 'pointer' }}>
+                        <label key={beetle.id} className="pick-option" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', background: checked ? 'rgba(93,189,138,0.16)' : 'rgba(255,255,255,0.04)', borderRadius: '8px', border: checked ? '1px solid rgba(93,189,138,0.45)' : '1px solid rgba(255,255,255,0.05)', cursor: 'pointer' }}>
                           <input type="checkbox" checked={checked} onChange={() => toggleExistingBeetle(beetle)} style={{ transform: 'scale(1.15)' }} />
                           <div>
                             <div style={{ fontWeight: 'bold' }}>{beetle.name || tr("未命名")}</div>
@@ -1336,12 +1346,12 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
 
               <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '16px' }}>
                 {!showManualBeetleForm ? (
-                  <button type="button" className="btn btn-ghost btn-full" onClick={() => setShowManualBeetleForm(true)}>
+                  <button type="button" className="btn btn-ghost btn-full" ref={manualButton} onClick={() => setShowManualBeetleForm(true)}>
                     {tr("➕ 手动录入新甲虫")}
                   </button>
                 ) : (
                   <div>
-                    <div className="input-label" style={{ marginBottom: '10px' }}>{tr("手动录入新甲虫")}</div>
+                    <div ref={manualHeading} tabIndex={-1} className="input-label" style={{ marginBottom: '10px' }}>{tr("手动录入新甲虫")}</div>
                     <BeetleEntryForm
                       beetle={manualBeetle}
                       showDates={true}
@@ -1361,16 +1371,11 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
                 <button type="button" className="btn btn-primary" onClick={finishBeetlePicker} style={{ minWidth: '120px' }}>{tr("完成")}</button>
               </div>
             </div>
-          </div>
+          </Dialog>
         );
       })()}
 
-      {lightboxUrl && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.9)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }} onClick={() => setLightboxUrl(null)}>
-          <img src={lightboxUrl} alt="Enlarged view" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: '8px' }} />
-          <button style={{ position: 'absolute', top: '20px', right: '20px', background: 'none', border: 'none', color: 'white', fontSize: '40px', cursor: 'pointer', padding: '10px' }} onClick={() => setLightboxUrl(null)}>×</button>
-        </div>
-      )}
+      {lightboxUrl && <PhotoPreview url={lightboxUrl} onClose={() => setLightboxUrl(null)} />}
 
       {/* Upload Progress Overlay */}
       <UploadProgressOverlay isUploading={isUploading} progress={uploadProgress} />

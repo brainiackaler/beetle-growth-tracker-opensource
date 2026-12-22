@@ -295,10 +295,11 @@ body {
 .select {
   appearance: none;
   -webkit-appearance: none;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path fill='rgba(255,255,255,0.6)' d='M0,0 L10,0 L5,6 Z'/></svg>");
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-secondary) 50%),
+    linear-gradient(135deg, var(--text-secondary) 50%, transparent 50%);
   background-repeat: no-repeat;
-  background-position: right 14px center;
-  background-size: 10px 6px;
+  background-position: right 18px center, right 12px center;
+  background-size: 6px 6px;
   padding-right: 36px !important;
 }
 
@@ -2562,4 +2563,4 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--accent-color);
 /* Apply a floor only to controls measured below 16px; never shrink intentionally large text. */
 html.ios-app-shell [data-ios-text-floor] { font-size: max(16px, 1rem) !important; }
 /* Single-finger pan remains native. */
-html.ios-app-shell { touch-action: pan-x pan-y; }
+html.ios-app-shell { touch-action: pan-x pan-y pinch-zoom; }

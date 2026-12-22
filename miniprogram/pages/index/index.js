@@ -15,6 +15,8 @@ Page({
       username: '',
       password: ''
     },
+    saving: false,
+    createOpen: false,
     beetles: [],
     form: {
       name: '',
@@ -86,6 +88,7 @@ Page({
   },
 
   submitAuth() {
+    if (this.data.saving) return
     const username = this.data.authForm.username.trim()
     const password = this.data.authForm.password
     if (!username || !password) {
@@ -93,7 +96,8 @@ Page({
       return
     }
 
-    api.request(`/api/auth/${this.data.authMode}`, {
+    this.setData({ saving: true })
+    return api.request(`/api/auth/${this.data.authMode}`, {
       method: 'POST',
       data: { username, password }
     }).then(data => {
@@ -106,13 +110,16 @@ Page({
       this.loadBeetles()
     }).catch(() => {
       wx.showToast({ title: i18n.t('authFailed'), icon: 'none' })
-    })
+    }).finally(() => this.setData({ saving: false }))
   },
 
   logout() {
+    if (this.data.saving) return
     api.clearToken()
     this.setData({
       authenticated: false,
+      createOpen: false,
+      form: { name: '', species: '', hatchDate: '', notes: '' },
       beetles: [],
       statusKey: 'statusAuthRequired',
       statusText: i18n.t('statusAuthRequired')
@@ -151,24 +158,35 @@ Page({
       })
   },
 
+  toggleCreate() {
+    if (!this.data.saving) this.setData({ createOpen: !this.data.createOpen })
+  },
+
+  clearDate() {
+    if (!this.data.saving) this.setData({ 'form.hatchDate': '' })
+  },
+
   createBeetle() {
+    if (this.data.saving) return
     const form = this.data.form
     if (!form.name.trim()) {
       wx.showToast({ title: i18n.t('pleaseEnterName'), icon: 'none' })
       return
     }
-    api.request('/api/beetles', {
+    this.setData({ saving: true })
+    return api.request('/api/beetles', {
       method: 'POST',
       data: form
     }).then(() => {
       wx.showToast({ title: i18n.t('saved') })
       this.setData({
+        createOpen: false,
         form: { name: '', species: '', hatchDate: '', notes: '' }
       })
       this.loadBeetles()
     }).catch(() => {
       wx.showToast({ title: i18n.t('saveFailed'), icon: 'none' })
-    })
+    }).finally(() => this.setData({ saving: false }))
   },
 
   goDetail(e) {
