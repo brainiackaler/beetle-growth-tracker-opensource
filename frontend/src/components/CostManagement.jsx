@@ -340,6 +340,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
   }, [editingCostIdGlobal, costs, clearEditingCostIdGlobal]);
 
   const handleTabChange = (tab) => {
+    if (tab === activeTab) return;
     setActiveTab(tab);
     setForm(prev => ({
       ...prev,
