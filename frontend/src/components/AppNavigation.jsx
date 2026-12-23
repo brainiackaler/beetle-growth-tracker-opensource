@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import DockGlass from './DockGlass';
+import DockGlass, { ToolGlass } from './DockGlass';
 import LanguageSwitcher from './LanguageSwitcher';
 import { translate as tr } from '../i18n';
 
@@ -18,7 +18,7 @@ function ShellIcon({ path }) {
 }
 
 export default function AppNavigation({
-  logo, activeView, username, backendStatus, showApiConfig, onGoHome, onNavigate,
+  logo, scrollBackdrop, activeView, username, backendStatus, showApiConfig, onGoHome, onNavigate,
   onOpenSearch, onToggleApiConfig, onLogout,
 }) {
   const settings = useRef(null);
@@ -50,7 +50,7 @@ export default function AppNavigation({
 
   return (
     <>
-      <header className="app-header">
+      <header className="app-header" data-glass-overlay="">
         <h1 className="shell-brand-heading">
           <span className="brand shell-brand">
             <img src={logo} alt="" width="32" height="32" />
@@ -58,14 +58,16 @@ export default function AppNavigation({
           </span>
         </h1>
         <div className="shell-header-tools">
-          <button type="button" className="shell-icon-button" aria-haspopup="dialog" onClick={event => {
+          <button type="button" className="shell-icon-button" data-glass-host="" data-glass-isolate="" aria-haspopup="dialog" onClick={event => {
               event.currentTarget.focus({ preventScroll: true });
               onOpenSearch();
             }} aria-label={tr('搜索')} title={tr('搜索')}>
+            <ToolGlass />
             <ShellIcon path="M15.5 15.5 20 20m-2.5-9a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0z" />
           </button>
           <details className="shell-settings" ref={settings}>
-            <summary className="shell-icon-button" ref={settingsTrigger} aria-label={tr('设置与账号')} title={tr('设置与账号')}>
+            <summary className="shell-icon-button" data-glass-host="" data-glass-isolate="" ref={settingsTrigger} aria-label={tr('设置与账号')} title={tr('设置与账号')}>
+              <ToolGlass />
               <ShellIcon path="M5 7h14M5 12h14M5 17h14M9 5v4m6 1v4m-6 1v4" />
             </summary>
             <div className="shell-settings-panel">
@@ -83,10 +85,10 @@ export default function AppNavigation({
           </details>
         </div>
       </header>
-      <nav className="app-navigation" data-glass-host="" aria-label={tr('主导航')}>
-        <DockGlass />
+      <nav className="app-navigation" data-glass-host="" data-glass-isolate="" data-liquid-track="dock" aria-label={tr('主导航')}>
+        <DockGlass value={activeView} scrollBackdrop={scrollBackdrop} />
         {destinations.map(({ id, label, path }) => (
-          <button type="button" className="shell-nav-button" key={id} data-view={id} title={tr(label)}
+          <button type="button" className="shell-nav-button" key={id} data-view={id} data-liquid-item="" title={tr(label)}
             aria-current={activeView === id ? 'page' : undefined} onClick={id === 'home' ? onGoHome : () => onNavigate(id)}>
             <ShellIcon path={path} />
             <span className="shell-nav-label">{tr(label)}</span>
