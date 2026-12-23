@@ -5,12 +5,12 @@ import * as api from '../utils/api';
 import { translate as tr, translateValue as tv } from '../i18n';
 
 
-const getTodayString = () => new Date().toISOString().split('T')[0];
+import { getTodayString } from '../utils/dateTime';
 
 const addDays = (days) => {
   const date = new Date();
   date.setDate(date.getDate() + Number(days || 0));
-  return date.toISOString().split('T')[0];
+  return getTodayString(date);
 };
 
 const REMINDER_PRESETS = {
@@ -75,7 +75,7 @@ const getRuleStatus = (rule) => {
   if (!rule.enabled) return { text: '已停用', color: 'var(--text-muted)' };
   if (!rule.nextReminderDate) return { text: '未设置日期', color: 'var(--text-secondary)' };
   return rule.nextReminderDate <= getTodayString()
-    ? { text: '今天到期', color: '#ffd65a' }
+    ? { text: '今天到期', color: 'var(--warning-ink)' }
     : { text: tr('{date} 提醒', { date: rule.nextReminderDate }), color: 'var(--accent-color)' };
 };
 
@@ -89,7 +89,7 @@ const normalizeTelegramStatus = (value = {}) => ({
   boundAt: value.boundAt || ''
 });
 
-export default function ReminderManagement({ showToast, setConfirmModal, onGoHome }) {
+export default function ReminderManagement({ showToast, setConfirmModal }) {
   const [settings, setSettings] = useState({
     barkServerUrl: 'https://api.day.app',
     barkDeviceKey: '',
@@ -276,6 +276,7 @@ export default function ReminderManagement({ showToast, setConfirmModal, onGoHom
 
   const handleSaveRule = async (e) => {
     e.preventDefault();
+    if (savingRule) return;
     if (!form.title.trim()) return showToast('请输入提醒标题', 'error');
     if (!form.message.trim()) return showToast('请输入提醒内容', 'error');
     if (!form.intervalDays || Number(form.intervalDays) < 1) return showToast('提醒间隔至少为 1 天', 'error');
@@ -285,8 +286,6 @@ export default function ReminderManagement({ showToast, setConfirmModal, onGoHom
     try {
       const payload = {
         ...form,
-        title: tv(form.title),
-        message: tv(form.message),
         intervalDays: Number(form.intervalDays),
         beetleId: form.beetleId || ''
       };
@@ -362,7 +361,7 @@ export default function ReminderManagement({ showToast, setConfirmModal, onGoHom
     <div className="view-container">
       <div className="view-header">
         <div className="view-header-left">
-          <button className="btn-back" onClick={onGoHome}>{tr("🏠 返回首页")}</button>
+
           <h2 className="view-title">{tr("🔔 通知提醒")}</h2>
         </div>
       </div>
@@ -370,8 +369,8 @@ export default function ReminderManagement({ showToast, setConfirmModal, onGoHom
       <form className="card" onSubmit={handleSaveSettings}>
         <div className="section-title">{tr("Bark 通知设置")}</div>
         <div className="form-group">
-          <label className="input-label">Bark Server</label>
-          <input
+          <label className="input-label" htmlFor="reminder-bark-server">Bark Server</label>
+          <input id="reminder-bark-server"
             className="input"
             value={settings.barkServerUrl}
             onChange={e => setSettings(prev => ({ ...prev, barkServerUrl: e.target.value }))}
@@ -379,8 +378,8 @@ export default function ReminderManagement({ showToast, setConfirmModal, onGoHom
           />
         </div>
         <div className="form-group">
-          <label className="input-label">Bark Key</label>
-          <input
+          <label className="input-label" htmlFor="reminder-bark-key">Bark Key</label>
+          <input id="reminder-bark-key"
             className="input"
             value={settings.barkDeviceKey}
             onChange={e => setSettings(prev => ({ ...prev, barkDeviceKey: e.target.value }))}
@@ -489,16 +488,16 @@ export default function ReminderManagement({ showToast, setConfirmModal, onGoHom
       <form className="card" onSubmit={handleSaveRule}>
         <div className="section-title">{editingId ? tr("编辑提醒") : tr("新建提醒")}</div>
         <div className="form-group">
-          <label className="input-label">{tr("提醒类型")}</label>
-          <select className="select" value={form.reminderType} onChange={e => handlePresetChange(e.target.value)}>
+          <label className="input-label" htmlFor="reminder-type">{tr("提醒类型")}</label>
+          <select id="reminder-type" className="select" value={form.reminderType} onChange={e => handlePresetChange(e.target.value)}>
             {Object.entries(REMINDER_PRESETS).map(([value, preset]) => (
               <option key={value} value={value}>{tr(preset.label)}</option>
             ))}
           </select>
         </div>
         <div className="form-group">
-          <label className="input-label">{tr("关联甲虫")}</label>
-          <select className="select" value={form.beetleId} onChange={e => setForm(prev => ({ ...prev, beetleId: e.target.value }))}>
+          <label className="input-label" htmlFor="reminder-beetle">{tr("关联甲虫")}</label>
+          <select id="reminder-beetle" className="select" value={form.beetleId} onChange={e => setForm(prev => ({ ...prev, beetleId: e.target.value }))}>
             <option value="">{tr("不关联具体甲虫")}</option>
             {beetles.map(beetle => (
               <option key={beetle.id} value={beetle.id}>{getBeetleLabel(beetle)}</option>
@@ -506,23 +505,23 @@ export default function ReminderManagement({ showToast, setConfirmModal, onGoHom
           </select>
         </div>
         <div className="form-group">
-          <label className="input-label">{tr("标题")}</label>
-          <input className="input" value={tv(form.title)} onChange={e => setForm(prev => ({ ...prev, title: e.target.value }))} />
+          <label className="input-label" htmlFor="reminder-title">{tr("标题")}</label>
+          <input id="reminder-title" className="input" value={form.title} onChange={e => setForm(prev => ({ ...prev, title: e.target.value }))} />
         </div>
         <div className="form-group">
-          <label className="input-label">{tr("提醒内容")}</label>
-          <textarea
+          <label className="input-label" htmlFor="reminder-body">{tr("提醒内容")}</label>
+          <textarea id="reminder-body"
             className="input"
             rows="3"
-            value={tv(form.message)}
+            value={form.message}
             onChange={e => setForm(prev => ({ ...prev, message: e.target.value }))}
             style={{ resize: 'vertical', minHeight: '90px' }}
           />
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '12px' }}>
           <div className="form-group">
-            <label className="input-label">{tr("间隔天数")}</label>
-            <input
+            <label className="input-label" htmlFor="reminder-interval">{tr("间隔天数")}</label>
+            <input id="reminder-interval"
               className="input"
               type="number"
               min="1"
@@ -531,8 +530,8 @@ export default function ReminderManagement({ showToast, setConfirmModal, onGoHom
             />
           </div>
           <div className="form-group">
-            <label className="input-label">{tr("下次提醒")}</label>
-            <input
+            <label className="input-label" htmlFor="reminder-date">{tr("下次提醒")}</label>
+            <input id="reminder-date"
               className="input"
               type="date"
               value={form.nextReminderDate}
@@ -575,11 +574,11 @@ export default function ReminderManagement({ showToast, setConfirmModal, onGoHom
                 <div key={rule.id} className="beetle-item reminder-rule" style={{ alignItems: 'flex-start', gap: '12px' }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
-                      <strong>{tv(rule.title || '甲虫提醒')}</strong>
+                      <strong>{rule.title || tr('甲虫提醒')}</strong>
                       <span className="detail-tag" style={{ margin: 0 }}>{tr(REMINDER_PRESETS[rule.reminderType]?.label || '自定义')}</span>
                     </div>
                     <div style={{ color: 'var(--text-secondary)', fontSize: '13px', lineHeight: 1.5 }}>
-                      {beetle ? `${getBeetleLabel(beetle)}: ` : ''}{tv(rule.message)}
+                      {beetle ? `${getBeetleLabel(beetle)}: ` : ''}{rule.message}
                     </div>
                     <div style={{ marginTop: '8px', display: 'flex', gap: '10px', flexWrap: 'wrap', fontSize: '12px', color: 'var(--text-muted)' }}>
                       <span style={{ color: status.color }}>{tr(status.text)}</span>

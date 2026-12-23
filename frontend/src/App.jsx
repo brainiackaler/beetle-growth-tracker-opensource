@@ -1,7 +1,10 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 
 import LoadingIndicator, { LoadingSkeleton } from './components/common/LoadingIndicator';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useLayoutEffect } from 'react';
+import { Dialog, PhotoPreview, ToastLayer } from './components/common/Dialog';
+import { cardButton, topDialog } from './utils/interaction';
+import { getTodayString } from './utils/dateTime';
 
 import * as api from './utils/api';
 
@@ -29,18 +32,6 @@ import { translate as tr, translateValue as tv, useI18n } from './i18n';
 
 
 const beetleLogo = "/beetle_logo.png";
-
-
-
-// Helper for today's date in YYYY-MM-DD
-
-const getTodayString = () => {
-
-  const d = new Date();
-
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-};
 
 
 
@@ -113,6 +104,10 @@ const toBeetlePayload = (form, imageUrls) => {
 };
 
 
+
+function SaveForm({ onSave, submitOnce, children }) {
+  return <form onSubmit={event => submitOnce(event, onSave)}>{children}</form>;
+}
 
 const STAGES = ['卵', '一龄幼虫', '二龄幼虫', '三龄幼虫', '蛹', '成虫', '其他'];
 
@@ -231,29 +226,12 @@ export default function App() {
 
   const [toast, setToast] = useState(null);
 
-  const toastTimeoutRef = useRef(null);
-
-
-
-  const showToast = useCallback((message, type = 'success') => {
-
-    if (toastTimeoutRef.current) {
-
-      clearTimeout(toastTimeoutRef.current);
-
-    }
-
-    setToast({ message, type });
-
-    toastTimeoutRef.current = setTimeout(() => {
-
-      setToast(null);
-
-    }, 3000);
-
-  }, []);
-
-
+  const showToast = useCallback((message, type = 'success') => setToast({ message, type, origin: topDialog() }), []);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 3000);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   // Connection state
 
@@ -272,6 +250,22 @@ export default function App() {
   const [detailReturnTarget, setDetailReturnTarget] = useState('home');
 
   const [currentBatch, setCurrentBatch] = useState(null);
+  const [costStart, setCostStart] = useState('summary');
+  const content = useRef(null);
+  const saving = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
+  const submitOnce = async (event, handler) => {
+    event.preventDefault();
+    if (saving.current) return;
+    saving.current = true;
+    setSubmitting(true);
+    try {
+      await handler(event);
+    } finally {
+      saving.current = false;
+      setSubmitting(false);
+    }
+  };
 
   const [editingRecordId, setEditingRecordId] = useState('');
 
@@ -298,6 +292,7 @@ export default function App() {
   const [searchResults, setSearchResults] = useState([]);
 
   const [isSearching, setIsSearching] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
 
 
 
@@ -485,13 +480,11 @@ export default function App() {
 
 
 
-  // Load beetles on mount or API Base change
-
   useEffect(() => {
-
-    loadBeetles();
-
-  }, [apiBase, loadBeetles]);
+    if (isAuthorized || localStorage.getItem('beetle_passcode') || sessionStorage.getItem('beetle_passcode')) {
+      loadBeetles();
+    }
+  }, [isAuthorized, loadBeetles]);
 
 
 
@@ -620,6 +613,8 @@ export default function App() {
 
 
   const goHome = useCallback(() => {
+    setShowApiConfig(false);
+    setEditingCostIdGlobal(null);
 
     setCurrentBatch(null);
 
@@ -743,8 +738,6 @@ export default function App() {
 
     showToast(`欢迎回来, ${username}`, 'success');
 
-    loadBeetles();
-
   };
 
 
@@ -762,6 +755,10 @@ export default function App() {
     setIsAuthorized(false);
 
     setCurrentUsername('');
+    goHome();
+    setShowSearchModal(false);
+    setSearchResults([]);
+    setSearchParams({ keyword: '', startDate: '', endDate: '' });
 
     setBeetles([]);
 
@@ -783,6 +780,7 @@ export default function App() {
 
     if (e) e.preventDefault();
 
+    if (isSearching) return;
     setIsSearching(true);
 
     try {
@@ -800,6 +798,7 @@ export default function App() {
       const data = await api.request(`/api/search?${query}`);
 
       setSearchResults(data);
+      setHasSearched(true);
 
     } catch (err) {
 
@@ -820,6 +819,8 @@ export default function App() {
     setShowSearchModal(false);
 
     if (result.type === 'COST') {
+      setCostStart('list');
+      setCurrentBatch(null);
 
       setCurrentView('costs');
 
@@ -838,10 +839,9 @@ export default function App() {
     e.preventDefault();
 
     api.setApiBase(apiBase);
-
+    setApiBaseState(api.getApiBase());
     setShowApiConfig(false);
-
-    loadBeetles();
+    if (isAuthorized) loadBeetles();
 
   };
 
@@ -971,12 +971,16 @@ export default function App() {
 
 
   const handleOpenAddRecord = () => {
+    const recent = records.reduce((latest, row) => (
+      STAGES.includes(row.stage) && (!latest || row.recordDate > latest.recordDate) ? row : latest
+    ), null);
+    const instar = { L1: '一龄幼虫', L2: '二龄幼虫', L3: '三龄幼虫' }[activeBeetle?.instar];
 
     setRecordForm({
 
       recordDate: getTodayString(),
 
-      stage: recordForm.stage,
+      stage: activeBeetle?.beetleType === '成虫' ? '成虫' : recent?.stage || instar || '卵',
 
       weight: '',
 
@@ -1715,13 +1719,13 @@ export default function App() {
 
       stage: record.stage || '卵',
 
-      weight: record.weight || '',
+      weight: record.weight ?? '',
 
-      length: record.length || '',
+      length: record.length ?? '',
 
-      temperature: record.temperature || '',
+      temperature: record.temperature ?? '',
 
-      humidity: record.humidity || '',
+      humidity: record.humidity ?? '',
 
       notes: record.notes || ''
 
@@ -2061,6 +2065,11 @@ export default function App() {
 
 
 
+  const closeVoice = () => {
+    stopListening();
+    setShowVoiceModal(false);
+  };
+
   const handleApplyVoiceResult = () => {
 
     stopListening();
@@ -2193,7 +2202,7 @@ export default function App() {
 
               className="beetle-item-card"
 
-              onClick={() => openBeetleDetail(beetle.id)}
+              {...cardButton} onClick={() => openBeetleDetail(beetle.id)}
 
             >
 
@@ -2233,7 +2242,7 @@ export default function App() {
 
                       background: beetle.gender === '母虫' ? 'rgba(255, 105, 180, 0.15)' : 'rgba(54, 162, 235, 0.15)',
 
-                      color: beetle.gender === '母虫' ? '#ff69b4' : '#36a2eb',
+                      color: beetle.gender === '母虫' ? 'var(--cost-expense)' : 'var(--info-ink)',
 
                       fontWeight: 'bold',
 
@@ -2273,11 +2282,11 @@ export default function App() {
   const renderAddBeetle = () => (
     <div className="card" style={{ animation: 'fadeIn 0.3s' }}>
       <div className="view-header" style={{ marginBottom: '24px' }}>
-        <button className="btn-back" onClick={handleCancelAddBeetle}>{tr("🔙 返回看板")}</button>
+        <button className="btn-back" onClick={handleCancelAddBeetle}>{tr(currentBatch ? "← 返回批次" : "🔙 返回看板")}</button>
         <span className="view-title">{tr("✨ 新增甲虫个体")}</span>
       </div>
 
-      <form onSubmit={handleCreateBeetle}>
+      <SaveForm onSave={handleCreateBeetle} submitOnce={submitOnce}>
 
         <BeetleEntryForm
           beetle={beetleForm}
@@ -2288,10 +2297,10 @@ export default function App() {
         />
 
         <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
-          <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>{tr("💾 保存个体")}</button>
+          <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>{submitting ? tr("正在保存...") : tr("💾 保存个体")}</button>
           <button type="button" className="btn btn-ghost" onClick={handleCancelAddBeetle} style={{ flex: 1 }}>{tr("取消")}</button>
         </div>
-      </form>
+      </SaveForm>
     </div>
   );
 
@@ -2400,8 +2409,8 @@ export default function App() {
               <summary>{tr("更多操作")}</summary>
               <div className="app-actions-disclosure-content">
                 <button className="btn btn-ghost btn-small" type="button"
-                  title={tr("重新加载页面并获取最新版本")} onClick={() => window.location.reload()}>
-                  {tr("🔄 刷新页面")}
+                  disabled={detailLoading} onClick={() => loadBeetleDetails(activeBeetleId)}>
+                  {tr("↻ 刷新数据")}
                 </button>
                 <button className="btn btn-danger btn-small" type="button" onClick={handleDeleteBeetle}>{tr("🗑️ 删除甲虫")}</button>
               </div>
@@ -2437,7 +2446,7 @@ export default function App() {
 
                     className="record-img-thumb"
 
-                    onClick={() => setLightboxUrl(fullUrl)}
+                    {...cardButton} onClick={() => setLightboxUrl(fullUrl)}
 
                   />
 
@@ -2477,7 +2486,7 @@ export default function App() {
 
                   background: activeBeetle.gender === '母虫' ? 'rgba(255, 105, 180, 0.15)' : 'rgba(54, 162, 235, 0.15)',
 
-                  color: activeBeetle.gender === '母虫' ? '#ff69b4' : '#36a2eb',
+                  color: activeBeetle.gender === '母虫' ? 'var(--cost-expense)' : 'var(--info-ink)',
 
                   border: 'none',
 
@@ -2700,7 +2709,7 @@ export default function App() {
 
 
 
-                    <div className="metric-grid" style={{ marginBottom: '12px' }}>
+                    <div className="metric-grid production-metrics" style={{ marginBottom: '12px' }}>
 
                       <div className="metric-item">
 
@@ -2764,7 +2773,7 @@ export default function App() {
 
                           return (
 
-                            <div key={idx} className="img-wrap" style={{ cursor: 'pointer' }} onClick={() => setLightboxUrl(fullUrl)}>
+                            <div key={idx} className="img-wrap" style={{ cursor: 'pointer' }} {...cardButton} onClick={() => setLightboxUrl(fullUrl)}>
 
                               <img src={fullUrl} alt={`prod-img-${idx}`} />
 
@@ -2880,7 +2889,7 @@ export default function App() {
 
             {/* Growth Curve Chart */}
 
-            <GrowthChart records={records} />
+            {records.length > 0 && <GrowthChart records={records} />}
 
 
 
@@ -2975,7 +2984,7 @@ export default function App() {
 
                         <span className="metric-value">
 
-                          {record.weight ? `${record.weight}` : '-'}<span className="metric-unit"> g</span>
+                          {record.weight === 0 || record.weight ? record.weight : '-'}<span className="metric-unit"> g</span>
 
                         </span>
 
@@ -2987,7 +2996,7 @@ export default function App() {
 
                         <span className="metric-value">
 
-                          {record.length ? `${record.length}` : '-'}<span className="metric-unit"> mm</span>
+                          {record.length === 0 || record.length ? record.length : '-'}<span className="metric-unit"> mm</span>
 
                         </span>
 
@@ -2999,7 +3008,7 @@ export default function App() {
 
                         <span className="metric-value">
 
-                          {record.temperature ? `${record.temperature}` : '-'}<span className="metric-unit"> ℃</span>
+                          {record.temperature === 0 || record.temperature ? record.temperature : '-'}<span className="metric-unit"> ℃</span>
 
                         </span>
 
@@ -3011,7 +3020,7 @@ export default function App() {
 
                         <span className="metric-value">
 
-                          {record.humidity ? `${record.humidity}` : '-'}<span className="metric-unit"> %</span>
+                          {record.humidity === 0 || record.humidity ? record.humidity : '-'}<span className="metric-unit"> %</span>
 
                         </span>
 
@@ -3035,7 +3044,7 @@ export default function App() {
 
                         {imgUrls.map((url, idx) => (
 
-                          <div key={idx} className="img-wrap" style={{ cursor: 'pointer' }} onClick={() => setLightboxUrl(url)}>
+                          <div key={idx} className="img-wrap" style={{ cursor: 'pointer' }} {...cardButton} onClick={() => setLightboxUrl(url)}>
 
                             <img src={url} alt={`record-img-${idx}`} />
 
@@ -3095,7 +3104,7 @@ export default function App() {
 
 
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div className="record-tools">
 
             <span className="view-title" style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
 
@@ -3119,7 +3128,7 @@ export default function App() {
 
 
 
-        <form onSubmit={handleCreateRecord}>
+        <SaveForm onSave={handleCreateRecord} submitOnce={submitOnce}>
 
           <div className="form-grid-2x2">
 
@@ -3305,7 +3314,7 @@ export default function App() {
 
                   <img src={img.previewUrl} alt={`preview-${idx}`} />
 
-                  <div className="img-remove" onClick={() => handleRemoveSelectedImage(idx)}>✕</div>
+                  <button type="button" className="img-remove" aria-label={tr("移除照片")} onClick={() => handleRemoveSelectedImage(idx)}>✕</button>
 
                   {img.captured && img.file && (
                     <button
@@ -3337,13 +3346,13 @@ export default function App() {
 
           <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
 
-            <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>{tr("✨ 保存记录")}</button>
+            <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>{submitting ? tr("正在保存...") : tr("✨ 保存记录")}</button>
 
             <button type="button" className="btn btn-ghost" onClick={handleCancelAddRecord} style={{ flex: 1 }}>{tr("取消")}</button>
 
           </div>
 
-        </form>
+        </SaveForm>
 
       </div>
 
@@ -3369,7 +3378,7 @@ export default function App() {
 
 
 
-      <form onSubmit={handleUpdateBeetle}>
+      <SaveForm onSave={handleUpdateBeetle} submitOnce={submitOnce}>
 
         <BeetleEntryForm
 
@@ -3389,13 +3398,13 @@ export default function App() {
 
         <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
 
-          <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>{tr("💾 保存修改")}</button>
+          <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>{submitting ? tr("正在保存...") : tr("💾 保存修改")}</button>
 
           <button type="button" className="btn btn-ghost" onClick={handleCancelEditBeetle} style={{ flex: 1 }}>{tr("取消")}</button>
 
         </div>
 
-      </form>
+      </SaveForm>
 
     </div>
 
@@ -3418,7 +3427,7 @@ export default function App() {
 
 
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div className="record-tools">
 
             <span className="view-title" style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
 
@@ -3442,7 +3451,7 @@ export default function App() {
 
 
 
-        <form onSubmit={handleUpdateRecord}>
+        <SaveForm onSave={handleUpdateRecord} submitOnce={submitOnce}>
 
           <div className="form-grid-2x2">
 
@@ -3628,7 +3637,7 @@ export default function App() {
 
                   <img src={img.previewUrl} alt={`preview-${idx}`} />
 
-                  <div className="img-remove" onClick={() => handleRemoveSelectedImage(idx)}>✕</div>
+                  <button type="button" className="img-remove" aria-label={tr("移除照片")} onClick={() => handleRemoveSelectedImage(idx)}>✕</button>
 
                   {img.captured && img.file && (
                     <button
@@ -3660,13 +3669,13 @@ export default function App() {
 
           <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
 
-            <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>{tr("💾 保存修改")}</button>
+            <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>{submitting ? tr("正在保存...") : tr("💾 保存修改")}</button>
 
             <button type="button" className="btn btn-ghost" onClick={handleCancelEditRecord} style={{ flex: 1 }}>{tr("取消")}</button>
 
           </div>
 
-        </form>
+        </SaveForm>
 
       </div>
 
@@ -3694,7 +3703,7 @@ export default function App() {
 
         </div>
 
-        <form onSubmit={handleCreateProduction}>
+        <SaveForm onSave={handleCreateProduction} submitOnce={submitOnce}>
 
           <div className="form-grid-2x2">
 
@@ -3804,9 +3813,9 @@ export default function App() {
                   onDrop={() => handleImageDrop(idx)}
                 >
 
-                  <img src={img.previewUrl} alt={`preview-${idx}`} onClick={() => setLightboxUrl(img.previewUrl)} />
+                  <img src={img.previewUrl} alt={`preview-${idx}`} {...cardButton} onClick={() => setLightboxUrl(img.previewUrl)} />
 
-                  <button type="button" className="img-remove" onClick={() => handleRemoveSelectedImage(idx)}>✕</button>
+                  <button type="button" className="img-remove" aria-label={tr("移除照片")} onClick={() => handleRemoveSelectedImage(idx)}>✕</button>
                   <button type="button" className={`img-annotate${img.captured ? ' img-annotate-with-album' : ''}`} onClick={() => setAnnotationImageIndex(idx)}>{tr("🖍️ 批注")}</button>
                   {img.captured && img.file && (
                     <button
@@ -3839,13 +3848,13 @@ export default function App() {
 
           <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
 
-            <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>{tr("💾 保存生产记录")}</button>
+            <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>{submitting ? tr("正在保存...") : tr("💾 保存生产记录")}</button>
 
             <button type="button" className="btn btn-ghost" onClick={handleCancelAddProduction} style={{ flex: 1 }}>{tr("取消")}</button>
 
           </div>
 
-        </form>
+        </SaveForm>
 
       </div>
 
@@ -3873,7 +3882,7 @@ export default function App() {
 
         </div>
 
-        <form onSubmit={handleUpdateProduction}>
+        <SaveForm onSave={handleUpdateProduction} submitOnce={submitOnce}>
 
           <div className="form-grid-2x2">
 
@@ -3983,9 +3992,9 @@ export default function App() {
                   onDrop={() => handleImageDrop(idx)}
                 >
 
-                  <img src={img.previewUrl} alt={`preview-${idx}`} onClick={() => setLightboxUrl(img.previewUrl)} />
+                  <img src={img.previewUrl} alt={`preview-${idx}`} {...cardButton} onClick={() => setLightboxUrl(img.previewUrl)} />
 
-                  <button type="button" className="img-remove" onClick={() => handleRemoveSelectedImage(idx)}>✕</button>
+                  <button type="button" className="img-remove" aria-label={tr("移除照片")} onClick={() => handleRemoveSelectedImage(idx)}>✕</button>
                   <button type="button" className={`img-annotate${img.captured ? ' img-annotate-with-album' : ''}`} onClick={() => setAnnotationImageIndex(idx)}>{tr("🖍️ 批注")}</button>
                   {img.captured && img.file && (
                     <button
@@ -4018,13 +4027,13 @@ export default function App() {
 
           <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
 
-            <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>{tr("💾 保存修改")}</button>
+            <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>{submitting ? tr("正在保存...") : tr("💾 保存修改")}</button>
 
             <button type="button" className="btn btn-ghost" onClick={handleCancelEditProduction} style={{ flex: 1 }}>{tr("取消")}</button>
 
           </div>
 
-        </form>
+        </SaveForm>
 
       </div>
 
@@ -4033,6 +4042,10 @@ export default function App() {
   };
 
 
+
+  useLayoutEffect(() => {
+    if (content.current) content.current.scrollTop = 0;
+  }, [currentView, currentBatch, activeBeetleId, showApiConfig]);
 
   const navigationTarget = getCurrentDetailReturnTarget();
   const navigationView = navigationTarget === 'batch' ? 'home' : navigationTarget;
@@ -4043,13 +4056,15 @@ export default function App() {
 
       {toast && (
 
-        <div className={`toast-message toast-${toast.type}`}>
+        <ToastLayer origin={toast.origin}>
+        <div className={`toast-message toast-${toast.type}`} role="status">
 
           <span className="toast-icon">{toast.type === 'success' ? '✅' : toast.type === 'info' ? '⏳' : '❌'}</span>
 
           <span className="toast-text">{tr(toast.message)}</span>
 
         </div>
+        </ToastLayer>
 
       )}
 
@@ -4057,36 +4072,35 @@ export default function App() {
 
       {!isAuthorized ? (
 
-        <div className="login-overlay" style={{ animation: 'fadeIn 0.3s', display: 'flex', flexDirection: 'column' }}>
+        <main className="login-overlay">
           <div className="login-language-switcher">
             <LanguageSwitcher />
           </div>
 
-          <div style={{ textAlign: 'center', marginTop: '40px', marginBottom: '20px' }}>
+          <div className="login-brand">
 
             <img src={beetleLogo} alt="Logo" style={{ width: '80px', height: '80px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 8px 24px rgba(0,0,0,0.4)', marginBottom: '12px' }} />
 
-            <h2 className="brand-title" style={{ fontSize: '20px' }}>{tr("甲虫成长记录 - 私人版")}</h2>
+            <h2 className="brand-title" style={{ fontSize: '20px' }}>{tr("甲虫成长记录")}</h2>
 
           </div>
 
 
 
-          <div style={{ flex: 1, width: '100%', display: 'flex', justifyContent: 'center' }}>
-
-            <LoginRegister onLoginSuccess={handleLoginSuccess} />
+          <div className="login-body">
+          <LoginRegister onLoginSuccess={handleLoginSuccess} />
 
           </div>
 
 
 
-          <div className="card" style={{ maxWidth: '400px', width: '90%', margin: '0 auto 40px auto' }}>
+          <div className="login-api">
 
             {showApiConfig && (
 
               <div style={{ marginBottom: '16px' }}>
 
-                <form onSubmit={handleUpdateApiBase} style={{ display: 'flex', gap: '8px' }}>
+                <form onSubmit={handleUpdateApiBase}>
 
                   <input
 
@@ -4098,7 +4112,7 @@ export default function App() {
 
                     onChange={(e) => setApiBaseState(e.target.value)}
 
-                    placeholder="API Base"
+                    placeholder={tr("后端 API 地址")} aria-label={tr("后端 API 地址")}
 
                     style={{ marginBottom: 0, fontSize: '12px' }}
 
@@ -4124,7 +4138,7 @@ export default function App() {
 
           </div>
 
-        </div>
+        </main>
 
       ) : (
 
@@ -4137,11 +4151,18 @@ export default function App() {
             backendStatus={backendStatus}
             showApiConfig={showApiConfig}
             onGoHome={goHome}
-            onNavigate={setCurrentView}
-            onOpenSearch={() => setShowSearchModal(true)}
+            onNavigate={view => {
+            setShowApiConfig(false);
+            setCurrentBatch(null);
+            setEditingCostIdGlobal(null);
+            setCostStart('summary');
+            setCurrentView(view);
+          }}
+            onOpenSearch={() => { setHasSearched(false); setSearchResults([]); setShowSearchModal(true); }}
             onToggleApiConfig={() => setShowApiConfig(value => !value)}
             onLogout={handleLogout}
           />
+        <main className="app-content" ref={content}>
 
       {showApiConfig && (
         <div className="card" id="api-configuration">
@@ -4164,21 +4185,21 @@ export default function App() {
 
       {showSearchModal && (
 
-        <div className="login-overlay" style={{ animation: 'fadeIn 0.2s', zIndex: 1000 }}>
+        <Dialog className="search-overlay" label={tr("🔍 全站搜索")} onClose={() => setShowSearchModal(false)}>
 
-          <div className="card" style={{ maxWidth: '600px', width: '90%', maxHeight: '80vh', display: 'flex', flexDirection: 'column' }}>
+          <div className="card search-card">
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
 
               <h3 style={{ margin: 0 }}>{tr("🔍 全站搜索")}</h3>
 
-              <button className="btn-ghost" onClick={() => setShowSearchModal(false)} style={{ padding: '4px 8px' }}>✕</button>
+              <button className="btn-ghost" aria-label={tr("关闭")} onClick={() => setShowSearchModal(false)} style={{ padding: '4px 8px' }}>✕</button>
 
             </div>
 
 
 
-            <form onSubmit={performSearch} style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '16px' }}>
+            <form className="search-form" onSubmit={performSearch} style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '16px' }}>
 
               <div className="form-group" style={{ marginBottom: 0 }}>
 
@@ -4194,8 +4215,7 @@ export default function App() {
 
                   onChange={e => setSearchParams({...searchParams, keyword: e.target.value})}
 
-                  autoFocus
-
+                  data-initial-focus
                 />
 
               </div>
@@ -4228,7 +4248,7 @@ export default function App() {
 
               </div>
 
-              <button type="submit" className="btn btn-primary" disabled={isSearching}>
+              <button type="submit" className="btn btn-primary" aria-disabled={isSearching} aria-busy={isSearching}>
 
                 {isSearching ? tr("搜索中...") : tr("开始搜索")}
 
@@ -4238,9 +4258,9 @@ export default function App() {
 
 
 
-            <div style={{ flex: 1, overflowY: 'auto', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '16px' }}>
+            <div className="search-results" style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '16px' }}>
 
-              {searchResults.length === 0 && !isSearching && (
+              {hasSearched && searchResults.length === 0 && !isSearching && (
 
                 <div style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '20px 0' }}>
 
@@ -4252,7 +4272,7 @@ export default function App() {
 
               {searchResults.map(result => (
 
-                <div key={result.id + result.type} className="beetle-item" onClick={() => handleSearchResultClick(result)} style={{ cursor: 'pointer', marginBottom: '8px' }}>
+                <div key={result.id + result.type} className="beetle-item" {...cardButton} onClick={() => handleSearchResultClick(result)} style={{ cursor: 'pointer', marginBottom: '8px' }}>
 
                   <div style={{ flex: 1 }}>
 
@@ -4278,7 +4298,7 @@ export default function App() {
 
                     )}
 
-                    <div style={{ fontSize: '11px', color: 'var(--primary)' }}>
+                    <div style={{ fontSize: '11px', color: 'var(--accent-color)' }}>
 
                       📅 {result.date || tr("未知时间")}
 
@@ -4296,7 +4316,7 @@ export default function App() {
 
           </div>
 
-        </div>
+        </Dialog>
 
       )}
 
@@ -4330,9 +4350,11 @@ export default function App() {
 
         clearEditingCostIdGlobal={() => setEditingCostIdGlobal(null)}
 
-        onGoHome={goHome}
 
-        initialBatchName={currentBatch}
+        key={JSON.stringify([currentBatch, costStart])}
+          initialSubView={costStart}
+          onBackToBatch={currentBatch ? () => setCurrentView('batches') : null}
+          initialBatchName={currentBatch}
 
       />}
 
@@ -4342,7 +4364,6 @@ export default function App() {
 
         setConfirmModal={setConfirmModal}
 
-        onGoHome={goHome}
 
       />}
 
@@ -4350,7 +4371,6 @@ export default function App() {
 
         showToast={showToast}
 
-        onGoHome={goHome}
 
         onSelectBeetle={(beetle) => {
 
@@ -4370,10 +4390,14 @@ export default function App() {
 
         setCurrentBatch={setCurrentBatch}
 
-        onNavigateToCosts={() => setCurrentView('costs')}
+        onNavigateToCosts={target => {
+          setCostStart(target);
+          setCurrentView('costs');
+        }}
 
         onEditCost={(costId) => {
 
+          setCostStart('add');
           setEditingCostIdGlobal(costId);
 
           setCurrentView('costs');
@@ -4401,11 +4425,13 @@ export default function App() {
 
 
 
-      {/* Voice Assistant Modal Overlay */}
+      </main>
+
+        {/* Voice Assistant Modal Overlay */}
 
       {showVoiceModal && (
 
-        <div className="voice-overlay" onClick={stopListening}>
+        <Dialog className="voice-overlay" label={tr("语音录入")} onClose={closeVoice}>
 
           <div className="voice-card" onClick={(e) => e.stopPropagation()}>
 
@@ -4449,7 +4475,7 @@ export default function App() {
 
             <div className="voice-tips">
 
-              <strong>{tr("语音说词格式示例：")}</strong><br />
+              <strong>{tr("仅支持普通话，请按示例口述")}</strong><br />
 
               {tr("“体重 45.2 克，体长 80 毫米，三龄幼虫，温度 24 度，湿度 65。”")}
 
@@ -4483,13 +4509,7 @@ export default function App() {
 
                 className="btn btn-ghost"
 
-                onClick={() => {
-
-                  stopListening();
-
-                  setShowVoiceModal(false);
-
-                }}
+                onClick={closeVoice}
 
                 style={{ flex: 1 }}
 
@@ -4503,7 +4523,7 @@ export default function App() {
 
           </div>
 
-        </div>
+        </Dialog>
 
       )}
 
@@ -4513,7 +4533,7 @@ export default function App() {
 
       {confirmModal.show && (
 
-        <div className="confirm-overlay" onClick={() => setConfirmModal(prev => ({ ...prev, show: false }))}>
+        <Dialog className="confirm-overlay" label={tr(confirmModal.title)} onClose={() => setConfirmModal(prev => ({ ...prev, show: false }))}>
 
           <div className="card confirm-card" style={{ maxWidth: '400px', width: '90%', textAlign: 'center', padding: '24px' }} onClick={(e) => e.stopPropagation()}>
 
@@ -4537,7 +4557,7 @@ export default function App() {
 
                 className="btn btn-danger"
 
-                onClick={confirmModal.onConfirm}
+                onClick={event => submitOnce(event, confirmModal.onConfirm)} disabled={submitting}
 
                 style={{ flex: 1 }}
 
@@ -4551,7 +4571,7 @@ export default function App() {
 
                 type="button"
 
-                className="btn btn-ghost"
+                className="btn btn-ghost" data-initial-focus
 
                 onClick={() => setConfirmModal(prev => ({ ...prev, show: false }))}
 
@@ -4567,7 +4587,7 @@ export default function App() {
 
           </div>
 
-        </div>
+        </Dialog>
 
       )}
 
@@ -4575,17 +4595,7 @@ export default function App() {
 
       {/* Lightbox Preview Modal */}
 
-      {lightboxUrl && (
-
-        <div className="lightbox-overlay" onClick={() => setLightboxUrl(null)}>
-
-          <span className="lightbox-close" onClick={() => setLightboxUrl(null)}>✕</span>
-
-          <img className="lightbox-img" src={lightboxUrl} alt="Preview Full" onClick={(e) => e.stopPropagation()} />
-
-        </div>
-
-      )}
+      {lightboxUrl && <PhotoPreview url={lightboxUrl} onClose={() => setLightboxUrl(null)} />}
 
       {annotationImageIndex !== null && selectedImages[annotationImageIndex] && (
         <ImageAnnotationModal
@@ -4605,29 +4615,8 @@ export default function App() {
 
       {/* Global Loading Spinner */}
 
-      {globalLoadingCount > 0 && (
-
-        <div style={{
-
-          position: 'fixed',
-
-          top: 0, left: 0, right: 0, bottom: 0,
-
-          background: 'rgba(0,0,0,0.5)',
-
-          display: 'flex',
-
-          flexDirection: 'column',
-
-          alignItems: 'center',
-
-          justifyContent: 'center',
-
-          zIndex: 9999,
-
-          backdropFilter: 'blur(2px)'
-
-        }}>
+      {globalLoadingCount > 0 && !showSearchModal && (
+        <div className="request-status" role="status">
 
           <LoadingIndicator className="is-large" label={tr("加载中...")} />
 

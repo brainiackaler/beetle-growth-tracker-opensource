@@ -3,13 +3,15 @@
     "pages/index/index",
     "pages/detail/detail"
   ],
+  "darkmode": true,
+  "themeLocation": "theme.json",
   "window": {
     "navigationBarTitleText": "甲虫成长记录",
-    "navigationBarBackgroundColor": "#0a1a0a",
-    "navigationBarTextStyle": "white",
-    "backgroundColor": "#0a1a0a",
-    "backgroundColorTop": "#0a1a0a",
-    "backgroundColorBottom": "#0a1a0a"
+    "navigationBarBackgroundColor": "@background",
+    "navigationBarTextStyle": "@text",
+    "backgroundColor": "@background",
+    "backgroundColorTop": "@background",
+    "backgroundColorBottom": "@background"
   },
   "style": "v2",
   "sitemapLocation": "sitemap.json"

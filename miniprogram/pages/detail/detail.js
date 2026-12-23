@@ -67,6 +67,7 @@ function saveImageToAlbum(filePath) {
 
 Page({
   data: {
+    saving: false,
     i18n: i18n.getMessages(),
     id: '',
     beetle: null,
@@ -287,10 +288,12 @@ Page({
   },
 
   createRecord() {
+    if (this.data.saving) return
     if (!this.data.form.recordDate) {
       wx.showToast({ title: i18n.t('pleaseEnterDate'), icon: 'none' }); return;
     }
-    wx.showLoading({ title: i18n.t('saving') })
+    this.setData({ saving: true })
+    wx.showLoading({ title: i18n.t('saving'), mask: true })
     this.uploadImages().then(imageUrls => {
       const data = Object.assign({}, this.data.form, { imageUrls })
       const isEdit = !!this.data.editingRecordId;
@@ -323,7 +326,7 @@ Page({
     }).catch(() => {
       wx.hideLoading()
       wx.showToast({ title: i18n.t('saveFailed'), icon: 'none' })
-    })
+    }).finally(() => this.setData({ saving: false }))
   },
 
   deleteRecord(e) {
@@ -396,12 +399,14 @@ Page({
   },
 
   saveBeetle() {
+    if (this.data.saving) return
     const form = this.data.editBeetleForm
     if (!form.name.trim()) {
       wx.showToast({ title: i18n.t('pleaseEnterName'), icon: 'none' })
       return
     }
-    wx.showLoading({ title: i18n.t('saving') })
+    this.setData({ saving: true })
+    wx.showLoading({ title: i18n.t('saving'), mask: true })
     api.request(`/api/beetles/${encodeURIComponent(this.data.id)}`, {
       method: 'PUT',
       data: form
@@ -413,7 +418,7 @@ Page({
     }).catch(() => {
       wx.hideLoading()
       wx.showToast({ title: i18n.t('saveFailed'), icon: 'none' })
-    })
+    }).finally(() => this.setData({ saving: false }))
   },
 
   editRecord(e) {
@@ -429,17 +434,17 @@ Page({
       form: {
         recordDate: record.recordDate || today(),
         stage: record.stage || '卵',
-        weight: record.weight || '',
-        length: record.length || '',
-        temperature: record.temperature || '',
-        humidity: record.humidity || '',
+        weight: record.weight ?? '',
+        length: record.length ?? '',
+        temperature: record.temperature ?? '',
+        humidity: record.humidity ?? '',
         notes: record.notes || ''
       }
     })
 
     // Scroll up to the form
     wx.pageScrollTo({
-      selector: '.form-card',
+      selector: '#growth-form',
       duration: 300
     })
   },

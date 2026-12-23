@@ -1,0 +1,10 @@
+{
+  "light": {
+    "background": "#edf5ee",
+    "text": "black"
+  },
+  "dark": {
+    "background": "#0a1a0a",
+    "text": "white"
+  }
+}

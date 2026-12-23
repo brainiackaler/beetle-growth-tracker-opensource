@@ -40,14 +40,14 @@ export default function LoginRegister({ onLoginSuccess }) {
   };
 
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', padding: '20px' }}>
-      <div className="card" style={{ width: '100%', maxWidth: '400px', padding: '32px 24px', textAlign: 'center' }}>
+    <div className="login-form-wrap">
+      <div className="card login-card" style={{ width: '100%', maxWidth: '400px', padding: '32px 24px', textAlign: 'center' }}>
         <h2 style={{ marginBottom: '24px', fontSize: '24px', fontWeight: 'bold' }}>
           {tr(isLogin ? '欢迎回来' : '注册新账号')}
         </h2>
 
         {error && (
-          <div style={{ background: 'rgba(255, 107, 107, 0.1)', color: '#ff6b6b', padding: '12px', borderRadius: '8px', marginBottom: '20px', fontSize: '14px' }}>
+          <div style={{ background: 'rgba(255, 107, 107, 0.1)', color: 'var(--cost-expense)', padding: '12px', borderRadius: '8px', marginBottom: '20px', fontSize: '14px' }}>
             {tr(error)}
           </div>
         )}
@@ -55,6 +55,8 @@ export default function LoginRegister({ onLoginSuccess }) {
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <input
             type="text"
+            aria-label={tr("👤 你的账号 (用户名)")}
+            autoComplete="username"
             className="input"
             placeholder={tr('👤 你的账号 (用户名)')}
             value={username}
@@ -64,6 +66,8 @@ export default function LoginRegister({ onLoginSuccess }) {
           />
           <input
             type="password"
+            aria-label={tr("🔑 你的密码")}
+            autoComplete={isLogin ? "current-password" : "new-password"}
             className="input"
             placeholder={tr('🔑 你的密码')}
             value={password}
