@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import DockGlass from './DockGlass';
 import LanguageSwitcher from './LanguageSwitcher';
 import { translate as tr } from '../i18n';
 
@@ -82,7 +83,8 @@ export default function AppNavigation({
           </details>
         </div>
       </header>
-      <nav className="app-navigation" aria-label={tr('主导航')}>
+      <nav className="app-navigation" data-glass-host="" aria-label={tr('主导航')}>
+        <DockGlass />
         {destinations.map(({ id, label, path }) => (
           <button type="button" className="shell-nav-button" key={id} data-view={id} title={tr(label)}
             aria-current={activeView === id ? 'page' : undefined} onClick={id === 'home' ? onGoHome : () => onNavigate(id)}>
