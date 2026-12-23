@@ -256,9 +256,11 @@ body {
   backdrop-filter: blur(6px);
 }
 
+/* Pages and cards can enter together. Keep their hit targets still from
+   pointerdown through click, even when both fades are running. */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* Forms */
