@@ -44,7 +44,10 @@ export function install(track: HTMLElement, lens: HTMLElement, canvas: HTMLCanva
     lens.style.height = height + 'px';
     lens.style.setProperty('--lift', String(raised));
     lens.style.setProperty('--light', (35 + 30 * velocity) + '%');
-    const option = nearest(items, center, cy);
+    // The optical lift and stretch must not tip a diagonal drag into the wrong row.
+    const option = track.hasAttribute('data-liquid-wrapped')
+      ? nearest(items, x.x, y.x, items.find(item => item.el === over) ?? active)
+      : nearest(items, center, cy);
     highlight(Math.abs(option.x - center) < option.width * 0.58
       && Math.abs(option.y - cy) < option.height * 0.58 ? option.el : undefined);
     // Magnify the live glyphs, even if the first SVG texture is still decoding.
