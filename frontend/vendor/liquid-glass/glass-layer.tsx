@@ -42,13 +42,14 @@
 // and bends what really lies behind it. COPY VERBATIM.
 // MIT — https://github.com/bilalgursen/liquid-glass
 
-import { isValidElement, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
+import { isValidElement, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react'
 
 import type { StudioOptics } from './studio'
 import { drawAround, drawDom } from './dom-snapshot'
 import {
   BUD,
   DESIGN_HEIGHT,
+  GLASS_OVERLAY_SELECTOR,
   PULL,
   SPRINGS,
   TEMPO_CSS,
@@ -167,6 +168,8 @@ export type GlassLayerProps = {
   blur?: number
   /** Clear glass: CSS selector of the ancestor whose content is refracted (default: the page). */
   backdrop?: string
+  /** A separate scroll container behind a fixed control. Read its content and scroll offset together. */
+  scrollBackdrop?: RefObject<HTMLElement | null>
   /** Clear glass: repaint the backdrop every frame (for animated content behind the glass). */
   live?: boolean
   /**
@@ -514,7 +517,8 @@ export function GlassLayer({
   droplet = 'none',
   tint = 0.6,
   blur = 0,
-  backdrop,
+  backdrop = GLASS_OVERLAY_SELECTOR,
+  scrollBackdrop,
   live = false,
   slack = 0,
   except,
@@ -593,6 +597,7 @@ export function GlassLayer({
     let pressed = false
     let hovered = false
     let ready = false
+    const scroller = scrollBackdrop?.current
     const page = {
       canvas: document.createElement('canvas'),
       ctx: null as CanvasRenderingContext2D | null,
@@ -1024,18 +1029,22 @@ export function GlassLayer({
                   page.fill = fill
                   back.fillStyle = fill
                   back.fillRect(-padX, -padTop, w + 2 * padX + spare, h + padTop + padBottom)
-                  const root = (backdrop ? host.closest(backdrop) : null) ?? document.body
+                  const root = scroller ?? (backdrop ? host.closest(backdrop) : null) ?? document.body
+                  // A fixed rail can move over a panel while the document stays put.
+                  // Use the panel's coordinates for both the cache key and the read.
+                  const sx = scroller?.scrollLeft ?? scrollX
+                  const sy = scroller?.scrollTop ?? scrollY
                   const r = host.getBoundingClientRect()
                   const lx = r.left + (r.width - w) / 2
                   const ly = r.top + (r.height - h) / 2
                   const target = back.canvas
-                  const key = `${target.width}:${target.height}:${Math.round(lx * 2)}:${Math.round(ly * 2)}:${Math.round(scrollX)}:${Math.round(scrollY)}`
+                  const key = `${target.width}:${target.height}:${Math.round(lx * 2)}:${Math.round(ly * 2)}:${Math.round(sx)}:${Math.round(sy)}`
                   const now = performance.now()
                   if (!page.ctx) page.ctx = page.canvas.getContext('2d')
                   const region = { left: lx - padX, top: ly - padTop, right: lx + w + padX, bottom: ly + h + padBottom }
                   // How far the glass has gone over the page since the picture was taken.
-                  const dx = lx - page.lx + scrollX - page.sx
-                  const dy = ly - page.ly + scrollY - page.sy
+                  const dx = lx - page.lx + sx - page.sx
+                  const dy = ly - page.ly + sy - page.sy
                   // Scrolling with the page, the glass keeps the same page behind it: the picture it has
                   // is still right. Not when something in it moves by itself, or is pinned to the
                   // viewport (a sticky header) and is in what the glass reads: in the page as it is
@@ -1048,7 +1057,7 @@ export function GlassLayer({
                     return b.width > 0 && b.height > 0 && b.right > region.left && b.left < region.right && b.bottom > region.top && b.top < region.bottom
                   })
                   const still =
-                    scrollX === page.sx && scrollY === page.sy
+                    sx === page.sx && sy === page.sy
                       ? touching.every((el) => page.painted.includes(el))
                       : page.rigid && !touching.length && !page.pins.some((b) => b.right > dx - padX && b.left < dx + w + padX && b.bottom > dy - padTop && b.top < dy + h + padBottom)
                   const rides = !live && still && page.size === `${target.width}:${target.height}` && Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05
@@ -1096,8 +1105,8 @@ export function GlassLayer({
                     page.size = `${target.width}:${target.height}`
                     page.lx = lx
                     page.ly = ly
-                    page.sx = scrollX
-                    page.sy = scrollY
+                    page.sx = sx
+                    page.sy = sy
                     const rx = live ? 0 : roomX
                     const ry = live ? 0 : roomY
                     const ex = Math.round(rx * at.a)
@@ -1262,8 +1271,10 @@ export function GlassLayer({
     target.addEventListener('pointercancel', onUp)
     target.addEventListener('pointerenter', onEnter)
     target.addEventListener('pointerleave', onLeave)
-    const io = new IntersectionObserver(([entry]) => {
-      view.visible = entry.isIntersecting
+    const io = new IntersectionObserver((entries) => {
+      // A hidden shell can become visible before the first delivery.
+      // This observer watches one host; only the final record is current.
+      view.visible = entries[entries.length - 1].isIntersecting
       dirty()
     })
     io.observe(host)
@@ -1278,6 +1289,14 @@ export function GlassLayer({
       attributes: true,
       attributeFilter: ['class', 'disabled', 'aria-pressed', 'aria-checked', 'aria-selected', 'aria-expanded', 'data-state'],
     })
+    // A new route or asynchronous rows can replace the content in the
+    // same scroll position. Do not observe style changes from the glass.
+    const content = scroller && new MutationObserver(() => {
+      page.stale = true
+      view.repaint = true
+      engine.wake()
+    })
+    if (scroller) content?.observe(scroller, { childList: true, characterData: true, subtree: true })
     // A scroll never changes the glass: sizes and colours are not read again. When it is the page
     // that scrolls, the glass and what lies behind it go by together (`scrolled`). A box that
     // scrolls with the glass inside it is another matter: the glass has moved in the window and
@@ -1288,12 +1307,13 @@ export function GlassLayer({
     // box that scrolls beside it is the engine's to take again: see `around` on GlassView.)
     const onScroll = (e: Event) => {
       const box = e.target instanceof Element ? e.target : null
-      if (!box) page.scrolled = true
+      if (!box || box === scroller) page.scrolled = true
       else if (box.contains(host)) page.stale = true
       else {
         const a = box.getBoundingClientRect()
         const b = canvas.getBoundingClientRect()
         if (!(a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom)) return
+        if (scroller) page.stale = true
       }
       view.repaint = true
       engine.wake()
@@ -1309,6 +1329,7 @@ export function GlassLayer({
       ro.disconnect()
       host.removeEventListener('glass-measure', dirty)
       mo.disconnect()
+      content?.disconnect()
       removeEventListener('scroll', onScroll, { capture: true })
       target.removeEventListener('pointerdown', onDown)
       target.removeEventListener('pointerup', onUp)
@@ -1325,7 +1346,7 @@ export function GlassLayer({
       nodRef.current = null
       unlit()
     }
-  }, [material, backdrop, live, roomX, roomY, fixedWidth, except, trigger, disabled, swell, pull])
+  }, [material, backdrop, scrollBackdrop, live, roomX, roomY, fixedWidth, except, trigger, disabled, swell, pull])
 
   return (
     <>

@@ -1,3 +1,4 @@
+import { ActionButton, SelectionLens } from './DockGlass';
 /* eslint-disable react-hooks/set-state-in-effect */
 import { Dialog, PhotoPreview } from './common/Dialog';
 import { getTodayString } from '../utils/dateTime';
@@ -847,9 +848,9 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
           </div>
 
           <div style={{ display: 'flex', gap: '16px' }}>
-            <button className="btn btn-primary" style={{ flex: 1, padding: '16px', fontSize: '16px' }} onClick={() => { setReturnSubView('summary'); setSubView('add'); }}>
+            <ActionButton className="btn btn-primary" style={{ flex: 1, padding: '16px', fontSize: '16px' }} onClick={() => { setReturnSubView('summary'); setSubView('add'); }}>
               {tr("➕ 录入新记录")}
-            </button>
+            </ActionButton>
             <button className="btn btn-ghost" style={{ flex: 1, padding: '16px', fontSize: '16px' }} onClick={() => setSubView('list')}>
               {tr("📜 收支明细")}
             </button>
@@ -862,42 +863,23 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
 
           {/* Tab Headers */}
         <div style={{ padding: '16px', borderBottom: '1px solid rgba(255,255,255,0.05)', display: 'flex', justifyContent: 'center' }}>
-          <div style={{ display: 'inline-flex', background: 'rgba(0,0,0,0.3)', borderRadius: '30px', padding: '6px', gap: '8px' }}>
+          <div data-liquid-track="segment" className="cost-tabs" data-kind={activeTab}>
+            <SelectionLens value={activeTab} />
             <button
               type="button"
+              data-liquid-item=""
               aria-pressed={activeTab === 'EXPENSE'}
               onClick={() => handleTabChange('EXPENSE')}
-              style={{
-                padding: '10px 24px',
-                fontSize: '15px',
-                fontWeight: '600',
-                border: 'none',
-                borderRadius: '24px',
-                background: activeTab === 'EXPENSE' ? '#9e3544' : 'transparent',
-                color: activeTab === 'EXPENSE' ? '#fff' : 'var(--text-secondary)',
-                cursor: 'pointer',
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                boxShadow: activeTab === 'EXPENSE' ? '0 4px 12px rgba(255,107,107,0.3)' : 'none'
-              }}
+              className="cost-tab"
             >
               {tr("💸 录入支出")}
             </button>
             <button
               type="button"
+              data-liquid-item=""
               aria-pressed={activeTab === 'INCOME'}
               onClick={() => handleTabChange('INCOME')}
-              style={{
-                padding: '10px 24px',
-                fontSize: '15px',
-                fontWeight: '600',
-                border: 'none',
-                borderRadius: '24px',
-                background: activeTab === 'INCOME' ? '#14663e' : 'transparent',
-                color: activeTab === 'INCOME' ? '#fff' : 'var(--text-secondary)',
-                cursor: 'pointer',
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                boxShadow: activeTab === 'INCOME' ? '0 4px 12px rgba(81,207,102,0.3)' : 'none'
-              }}
+              className="cost-tab"
             >
               {tr("💰 录入收入")}
             </button>
@@ -1172,14 +1154,14 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
 
 
             <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
-              <button
+              <ActionButton
                 type="submit"
                 className="btn btn-primary"
                 style={{ flex: 1, padding: '16px', fontSize: '16px', borderRadius: '12px' }}
                 disabled={isSubmitting}
               >
                 <PendingLabel pending={isSubmitting} label={tr("正在保存...")}>{tr(editingCostId ? '保存修改' : '确认录入')}</PendingLabel>
-              </button>
+              </ActionButton>
               {editingCostId && (
                 <button
                   type="button"
@@ -1203,13 +1185,13 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
               <span>📊</span> {tr("收支明细")}
             </h3>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-              <button
+              <ActionButton
                 className="btn btn-primary"
                 onClick={() => { setReturnSubView('list'); setEditingCostId(null); setSubView('add'); }}
                 style={{ padding: '8px 14px', fontSize: '13px', borderRadius: '12px', fontWeight: '700' }}
               >
                 {tr("➕ 新增")}
-              </button>
+              </ActionButton>
               {selectedCostIds.length > 0 && (
                 <>
                   <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{tr("已选")} {selectedCostIds.length} {tr("条")}</span>
@@ -1359,7 +1341,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
                       onChange={setManualBeetle}
                     />
                     <div style={{ display: 'flex', gap: '10px', marginTop: '12px' }}>
-                      <button type="button" className="btn btn-primary" onClick={addManualBeetle} style={{ flex: 1 }}>{tr("添加到已选")}</button>
+                      <ActionButton type="button" className="btn btn-primary" onClick={addManualBeetle} style={{ flex: 1 }}>{tr("添加到已选")}</ActionButton>
                       <button type="button" className="btn btn-ghost" onClick={() => { setManualBeetle(createEmptyCostBeetle()); setShowManualBeetleForm(false); }} style={{ flex: 1 }}>{tr("取消")}</button>
                     </div>
                   </div>
@@ -1368,7 +1350,7 @@ export default function CostManagement({ showToast, setConfirmModal, editingCost
 
               <div style={{ marginTop: '18px', paddingTop: '14px', borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
                 <div style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>{tr("已选")} {selectedBeetles.length} {tr("只")}</div>
-                <button type="button" className="btn btn-primary" onClick={finishBeetlePicker} style={{ minWidth: '120px' }}>{tr("完成")}</button>
+                <ActionButton type="button" className="btn btn-primary" onClick={finishBeetlePicker} style={{ minWidth: '120px' }}>{tr("完成")}</ActionButton>
               </div>
             </div>
           </Dialog>

@@ -1,3 +1,4 @@
+import { SelectionLens } from './DockGlass';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { translate as tr } from '../i18n';
 
@@ -204,10 +205,12 @@ export default function GrowthChart({ records = [] }) {
   return (
     <div className="card chart-card">
       <div className="section-title">{tr("📊 成长曲线")}</div>
-      <div className="tab-bar">
+      <div className="tab-bar" data-liquid-track="segment">
+        <SelectionLens value={activeTab} />
         {Object.keys(LABELS).map(key => (
           <button
             type="button"
+            data-liquid-item=""
             aria-pressed={activeTab === key}
             key={key}
             className={`tab-item ${activeTab === key ? 'active' : ''}`}

@@ -3,6 +3,7 @@
 // Use the existing DOM texture, shape, frost cache, highlights and hit targets.
 // Distance & thickness are capped for controls smaller than Studio's artboard.
 export type StudioOptics = {
+  rimOnly?: boolean        // leave the flat centre to the browser's live backdrop
   refThickness?: number     // CSS px
   refDistance?: number      // 0–0.2, Studio scale
   refFactor?: number        // refractive index, 1–4
@@ -16,6 +17,7 @@ export type StudioOptics = {
 // Analytic round-rect arc length replaces Studio's 128-point contour scan.
 // Geometry in design units, y down. Lights use y up, like Studio.
 export const STUDIO_GLSL = `
+uniform float uStudioRimOnly;
 uniform vec4 uStudioLens; // thickness, distance, index, relative RGB split
 uniform vec4 uStudioRim;  // width, opacity, angle, glare intensity
 

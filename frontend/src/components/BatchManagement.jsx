@@ -1,3 +1,4 @@
+import { ActionButton } from './DockGlass';
 /* eslint-disable react-hooks/set-state-in-effect */
 import { Dialog } from './common/Dialog';
 import { cardButton } from '../utils/interaction';
@@ -475,7 +476,7 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
             {isRenaming ? (
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <input className="input" value={newName} onChange={e => setNewName(e.target.value)} placeholder={tr("新批次名")} style={{ padding: '6px 12px', fontSize: '16px', width: '200px' }} />
-                <button className="btn btn-primary btn-small" onClick={handleRename}>{tr("保存")}</button>
+                <ActionButton className="btn btn-primary btn-small" onClick={handleRename}>{tr("保存")}</ActionButton>
                 <button className="btn btn-ghost btn-small" onClick={() => setIsRenaming(false)}>{tr("取消")}</button>
               </div>
             ) : (
@@ -745,9 +746,9 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
                 )}
               </div>
               <div style={{ display: 'flex', gap: '12px', flexDirection: 'column' }}>
-                <button className="btn btn-primary btn-full" onClick={handleImportSubmit} disabled={selectedImportIds.length === 0 || importing}>
+                <ActionButton className="btn btn-primary btn-full" onClick={handleImportSubmit} disabled={selectedImportIds.length === 0 || importing}>
                   {importing ? tr("导入中...") : tr('确认导入选中 ({count} 只)', { count: selectedImportIds.length })}
-                </button>
+                </ActionButton>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '2px 0' }}><div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }} /><span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{tr("或者")}</span><div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }} /></div>
                 <button className="btn btn-ghost btn-full" onClick={() => { setShowImportModal(false); onAddBeetle(currentBatch); }}>
                   {tr("➕ 手工录入并加入当前批次")}
@@ -804,9 +805,9 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
                 )}
               </div>
               <div style={{ display: 'flex', gap: '12px', flexDirection: 'column' }}>
-                <button className="btn btn-primary btn-full" onClick={handleImportCostSubmit} disabled={selectedImportCostIds.length === 0 || importingCost}>
+                <ActionButton className="btn btn-primary btn-full" onClick={handleImportCostSubmit} disabled={selectedImportCostIds.length === 0 || importingCost}>
                   {importingCost ? tr("导入中...") : tr('确认导入选中 ({count} 笔)', { count: selectedImportCostIds.length })}
-                </button>
+                </ActionButton>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '2px 0' }}><div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }} /><span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{tr("或者")}</span><div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }} /></div>
                 <button className="btn btn-ghost btn-full" onClick={() => { setShowImportCostModal(false); onNavigateToCosts('add'); }}>
                   {tr("➕ 手工录入新账单")}
@@ -838,13 +839,13 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
               placeholder={tr("输入新批次名")}
               style={{ margin: 0, padding: '4px 12px', fontSize: '13px', width: '120px' }}
             />
-            <button className="btn btn-primary btn-small" onClick={handleCreateBatch}>{tr("保存")}</button>
+            <ActionButton className="btn btn-primary btn-small" onClick={handleCreateBatch}>{tr("保存")}</ActionButton>
             <button className="btn btn-ghost btn-small" onClick={() => setIsCreating(false)}>{tr("取消")}</button>
           </div>
         ) : (
-          <button className="btn-ghost" onClick={() => setIsCreating(true)} style={{ padding: '4px 12px', fontSize: '13px', border: '1px dashed rgba(255,255,255,0.2)' }}>
+          <ActionButton clear className="btn-ghost" onClick={() => setIsCreating(true)} style={{ padding: '4px 12px', fontSize: '13px', border: '1px dashed rgba(255,255,255,0.2)' }}>
             {tr("➕ 新建空批次")}
-          </button>
+          </ActionButton>
         )}
       </div>
 
