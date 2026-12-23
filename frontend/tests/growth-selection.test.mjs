@@ -20,3 +20,17 @@ test('use the actual bounds of each label when the columns have different widths
   assert.equal(nearest(choices, 200, 15), choices[1])
   assert.equal(nearest(choices.slice(0, 2), 300, 21), choices[1])
 })
+
+test('a diagonal drag keeps its last cell in the gutter until it reaches a button', () => {
+  const choices = [cell(80, 24, 150), cell(236, 24, 150), cell(80, 70, 150), cell(236, 70, 150)]
+  for (const previous of choices) {
+    for (const dx of [-0.5, 0, 0.5]) {
+      for (const dy of [-0.5, 0, 0.5]) {
+        assert.equal(nearest(choices, 158 + dx, 47 + dy, previous), previous)
+      }
+    }
+    for (const next of choices) {
+      assert.equal(nearest(choices, next.x, next.y, previous), next)
+    }
+  }
+})
