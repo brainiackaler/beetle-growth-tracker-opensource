@@ -25,15 +25,22 @@ export function measure(track: HTMLElement) {
   return { choices, left, top };
 }
 
-export function nearest(choices: Choice[], x: number, y: number) {
+const edgeSlop = 4;
+
+export function nearest(choices: Choice[], x: number, y: number, previous?: Choice) {
   // Pick the row first. The columns of a wrapped group need not line up.
   const rowGap = (item: Choice) => Math.max(0, Math.abs(item.y - y) - item.height / 2);
   const gap = (item: Choice) => Math.max(0, Math.abs(item.x - x) - item.width / 2);
-  return choices.reduce((a, b) => {
+  const next = choices.reduce((a, b) => {
     const delta = rowGap(b) - rowGap(a);
     if (delta !== 0) return delta < 0 ? b : a;
     return gap(b) < gap(a) ? b : a;
   }, choices[0]);
+  // In a gutter, keep the last cell instead of breaking a four-way tie by DOM order.
+  // Entering any button always wins, including cells with unequal widths.
+  if (previous && (gap(next) > 0 || rowGap(next) > 0)
+      && gap(previous) <= edgeSlop && rowGap(previous) <= edgeSlop) return previous;
+  return next;
 }
 
 interface Gesture {
@@ -61,7 +68,9 @@ export function listenForSelection(track: HTMLElement, gesture: Gesture) {
     if (!start || !enabled(start.el) || !track.hasAttribute('data-liquid-ready')) return;
     // On an overflowing row the inactive items still allow native horizontal scrolling.
     if (track.hasAttribute('data-liquid-scroll') && !selected(start.el)) return;
-    const vertical = track.hasAttribute('data-liquid-wrapped') && selected(start.el);
+    const wrapped = track.hasAttribute('data-liquid-wrapped');
+    const vertical = wrapped && selected(start.el);
+    let current: Choice = start;
     const { clientX, clientY, pointerId } = event;
     const controller = new AbortController();
     const { signal } = controller;
@@ -94,15 +103,15 @@ export function listenForSelection(track: HTMLElement, gesture: Gesture) {
         track.setPointerCapture?.(pointerId);
       }
       const x = e.clientX - left;
-      const item = nearest(choices, x, e.clientY - top);
-      gesture.drag(x, dy + start.y - item.y, item);
+      current = nearest(choices, x, e.clientY - top, wrapped ? current : undefined);
+      gesture.drag(x, dy + start.y - current.y, current);
     }
     function up(e: PointerEvent) {
       if (e.pointerId !== pointerId) return;
       const x = e.clientX - left;
-      const item = nearest(choices, x, e.clientY - top);
+      const item = nearest(choices, x, e.clientY - top, wrapped ? current : undefined);
       // Leave the central quick action and disabled options out of the hit map.
-      const inside = Math.abs(x - item.x) <= item.width / 2 + 4
+      const inside = Math.abs(x - item.x) <= item.width / 2 + edgeSlop
         && Math.abs(e.clientY - top - item.y) <= item.height / 2 + 10;
       if (!inside || !enabled(item.el) || (!dragging && item.el !== el)) return cancel?.();
       finish(item);
