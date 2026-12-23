@@ -344,6 +344,11 @@
   touch-action: manipulation;
 }
 
+/* Only the selected cell consumes vertical drags. Other cells scroll the page. */
+[data-liquid-wrapped][data-liquid-ready] > [data-liquid-item][aria-pressed="true"] {
+  touch-action: pinch-zoom;
+}
+
 [data-liquid-drag],
 [data-liquid-drag] > [data-liquid-item] {
   cursor: grabbing;

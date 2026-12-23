@@ -102,7 +102,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .chart-card .tab-item { font: inherit; font-size: .875rem; border: 0; background: none; padding: 8px 4px; }
-.chart-card .tab-item.active { color: var(--text-primary); background: var(--glass-strong); box-shadow: var(--glass-shadow); }
+.chart-card .tab-bar:not([data-liquid-ready]) .tab-item.active { color: var(--text-primary); background: var(--glass-strong); box-shadow: var(--glass-shadow); }
 .chart-card .chart-no-data { color: var(--text-secondary); text-align: center; }
 .beetle-item {
   min-width: 0;
@@ -142,7 +142,7 @@
   .cost-metrics > .card > :last-child { margin-inline-start: auto; }
   .cost-header { margin-bottom: 12px; }
   .cost-header .input { flex: 1 1 165px; }
-  .chart-card .tab-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chart-card .tab-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 22px; }
   .view-header, .view-header-left, .detail-actions, .button-row { flex-wrap: wrap; }
   .batch-detail > div { min-width: 0; }
 }

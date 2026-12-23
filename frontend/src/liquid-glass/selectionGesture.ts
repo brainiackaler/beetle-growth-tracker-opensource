@@ -25,8 +25,15 @@ export function measure(track: HTMLElement) {
   return { choices, left, top };
 }
 
-export function nearest(choices: Choice[], x: number) {
-  return choices.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a, choices[0]);
+export function nearest(choices: Choice[], x: number, y: number) {
+  // Pick the row first. The columns of a wrapped group need not line up.
+  const rowGap = (item: Choice) => Math.max(0, Math.abs(item.y - y) - item.height / 2);
+  const gap = (item: Choice) => Math.max(0, Math.abs(item.x - x) - item.width / 2);
+  return choices.reduce((a, b) => {
+    const delta = rowGap(b) - rowGap(a);
+    if (delta !== 0) return delta < 0 ? b : a;
+    return gap(b) < gap(a) ? b : a;
+  }, choices[0]);
 }
 
 interface Gesture {
@@ -36,8 +43,8 @@ interface Gesture {
 }
 
 /**
- * Taps belong to the real <a>/<button>. Only claim a horizontal drag, then
- * dispatch one click on release. Never select items as the pointer passes them.
+ * Leave taps to the real link or button. A wrapped selector can also drag
+ * vertically from its active lens. Other options still allow page scrolling.
  */
 export function listenForSelection(track: HTMLElement, gesture: Gesture) {
   let cancel: (() => void) | undefined;
@@ -54,6 +61,7 @@ export function listenForSelection(track: HTMLElement, gesture: Gesture) {
     if (!start || !enabled(start.el) || !track.hasAttribute('data-liquid-ready')) return;
     // On an overflowing row the inactive items still allow native horizontal scrolling.
     if (track.hasAttribute('data-liquid-scroll') && !selected(start.el)) return;
+    const vertical = track.hasAttribute('data-liquid-wrapped') && selected(start.el);
     const { clientX, clientY, pointerId } = event;
     const controller = new AbortController();
     const { signal } = controller;
@@ -81,17 +89,18 @@ export function listenForSelection(track: HTMLElement, gesture: Gesture) {
       const dy = e.clientY - clientY;
       if (!dragging) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
-        if (Math.abs(dy) > Math.abs(dx)) return cancel?.();
+        if (!vertical && Math.abs(dy) > Math.abs(dx)) return cancel?.();
         dragging = ignoreClick = true;
         track.setPointerCapture?.(pointerId);
       }
       const x = e.clientX - left;
-      gesture.drag(x, dy, nearest(choices, x));
+      const item = nearest(choices, x, e.clientY - top);
+      gesture.drag(x, dy + start.y - item.y, item);
     }
     function up(e: PointerEvent) {
       if (e.pointerId !== pointerId) return;
       const x = e.clientX - left;
-      const item = nearest(choices, x);
+      const item = nearest(choices, x, e.clientY - top);
       // Leave the central quick action and disabled options out of the hit map.
       const inside = Math.abs(x - item.x) <= item.width / 2 + 4
         && Math.abs(e.clientY - top - item.y) <= item.height / 2 + 10;
