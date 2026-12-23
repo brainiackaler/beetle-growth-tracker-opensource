@@ -16,7 +16,7 @@ export function install(track: HTMLElement, lens: HTMLElement, canvas: HTMLCanva
   let over: HTMLElement | undefined;
   let down = false;
   let dragging = false;
-  let direction = 0;
+  let travelling = false;
   let pending = 0;
   let railWidth = 0;
 
@@ -44,8 +44,9 @@ export function install(track: HTMLElement, lens: HTMLElement, canvas: HTMLCanva
     lens.style.height = height + 'px';
     lens.style.setProperty('--lift', String(raised));
     lens.style.setProperty('--light', (35 + 30 * velocity) + '%');
-    const option = nearest(items, center);
-    highlight(Math.abs(option.x - center) < option.width * 0.58 ? option.el : undefined);
+    const option = nearest(items, center, cy);
+    highlight(Math.abs(option.x - center) < option.width * 0.58
+      && Math.abs(option.y - cy) < option.height * 0.58 ? option.el : undefined);
     // Magnify the live glyphs, even if the first SVG texture is still decoding.
     if (over) {
       const distance = Math.abs(option.x - center) / option.width;
@@ -66,8 +67,8 @@ export function install(track: HTMLElement, lens: HTMLElement, canvas: HTMLCanva
     ].some(Boolean);
     // A long jump may overshoot a narrow button. Close on arrival and
     // keep the lens down through the rebound, without a second flash.
-    if (direction * (target.x - x.x) <= target.width * 0.12) direction = 0;
-    const open = !reduced?.matches && (down || direction !== 0);
+    if (Math.abs(target.x - x.x) <= target.width * 0.12 && Math.abs(target.y - y.x) <= target.height * 0.12) travelling = false;
+    const open = !reduced?.matches && (down || travelling);
     const lifting = stepSpring(lift, open ? 1 : 0, swell, dt);
     paint();
     return moving || lifting;
@@ -76,7 +77,9 @@ export function install(track: HTMLElement, lens: HTMLElement, canvas: HTMLCanva
   const renderer = createLensRenderer(track, canvas, step);
   function aim(item?: Choice, immediate = false) {
     const first = !target;
-    if (item && target?.x !== item.x) direction = Math.sign(item.x - x.x);
+    if (item && (target?.x !== item.x || target.y !== item.y)) {
+      travelling = Math.abs(item.x - x.x) > item.width * 0.12 || Math.abs(item.y - y.x) > item.height * 0.12;
+    }
     target = item;
     if (!item) {
       track.removeAttribute('data-liquid-ready');
@@ -86,7 +89,7 @@ export function install(track: HTMLElement, lens: HTMLElement, canvas: HTMLCanva
     }
     track.setAttribute('data-liquid-ready', '');
     if (first || immediate || reduced?.matches) {
-      direction = 0;
+      travelling = false;
       Object.assign(x, spring(item.x));
       Object.assign(y, spring(item.y));
       Object.assign(w, spring(item.width));
@@ -101,9 +104,9 @@ export function install(track: HTMLElement, lens: HTMLElement, canvas: HTMLCanva
   function sync(resized = false) {
     if (down && resized) return;
     const { choices } = measure(track);
-    // Wrapped controls still use the native highlight and keyboard handling.
-    const first = choices[0];
-    items = choices.every(item => Math.abs(item.y - first.y) < first.height / 2) ? choices : [];
+    items = choices;
+    const first = items[0];
+    track.toggleAttribute('data-liquid-wrapped', items.some(item => Math.abs(item.y - first.y) >= first.height / 2));
     const last = active;
     active = items.find(item => selected(item.el));
     const right = Math.max(0, ...items.map(item => item.x + item.width / 2));
@@ -115,7 +118,7 @@ export function install(track: HTMLElement, lens: HTMLElement, canvas: HTMLCanva
     // They can arrive in the middle of a tap or a keyboard transition.
     if (active && last?.el === active.el && active.x === last.x && active.y === last.y
         && active.width === last.width && active.height === last.height && target) return;
-    aim(active, resized || last?.el === active?.el);
+    aim(active, resized && !!last && active?.el === last.el);
   }
 
   const detach = listenForSelection(track, {
@@ -129,14 +132,21 @@ export function install(track: HTMLElement, lens: HTMLElement, canvas: HTMLCanva
     drag(px, dy, item) {
       dragging = true;
       track.setAttribute('data-liquid-drag', '');
-      const edge = clamp(px, items[0].x, items[items.length - 1].x);
+      const row = items.filter(choice => Math.abs(choice.y - item.y) < item.height / 2);
+      const edge = clamp(px, row[0].x, row[row.length - 1].x);
       const rubber = edge + 7 * Math.tanh((px - edge) / 38);
-      aim(reduced?.matches ? item : { ...item, x: rubber, y: item.y + 6 * Math.tanh(dy / 32) });
+      const yPos = item.y + dy;
+      const rowY = clamp(yPos, items[0].y, items[items.length - 1].y);
+      const top = rowY + 6 * Math.tanh((yPos - rowY) / 32);
+      aim(reduced?.matches ? item : { ...item, x: rubber, y: top });
     },
     release(item) {
       // Keep the velocity of a tap continuous. A fast drag can end at
       // much higher speed, so limit just its residual momentum.
-      if (dragging) x.v = clamp(x.v, -420, 420);
+      if (dragging) {
+        x.v = clamp(x.v, -420, 420);
+        y.v = clamp(y.v, -240, 240);
+      }
       down = dragging = false;
       track.removeAttribute('data-liquid-drag');
       aim(item ?? active);
@@ -164,6 +174,7 @@ export function install(track: HTMLElement, lens: HTMLElement, canvas: HTMLCanva
       highlight();
       track.removeAttribute('data-liquid-ready');
       track.removeAttribute('data-liquid-scroll');
+      track.removeAttribute('data-liquid-wrapped');
     },
   };
 }
