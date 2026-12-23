@@ -586,6 +586,9 @@ export const PULL = {
   driftOut: 10,
 }
 
+/** Refraction and cohesion must both stop at the nearest overlay. */
+export const GLASS_OVERLAY_SELECTOR = 'dialog, [role="dialog"], [role="alertdialog"], [popover], [data-glass-overlay]'
+
 /**
  * Cohesion: the glass of two buttons that come near each other melts into one body, as two drops
  * of liquid do. Within reach the sides that face each other lean out, nearer still a bridge forms
@@ -1211,6 +1214,12 @@ void main() {
   vec2 px = vec2(fc.x, uSize.y - fc.y);
   vec2 local = px / uUnit - uCenter;
   float dist = shape(local);
+  // A fixed clear rail can use the compositor for the page scrolling under it.
+  // Skip the flat part altogether, keeping the Snell pass on the curved edge.
+  if (uStudioRimOnly > 0.5 && !pre && -dist >= uStudioLens.x) {
+    outColor = vec4(0.0);
+    return;
+  }
 
   // Melted into other glass (COHESION), both canvases draw one body: each its own side of the line
   // where the two glasses are as near (side: how much nearer the nearest neighbour is here). What
@@ -1703,6 +1712,10 @@ void main() {
   // Front layer (selected labels) sits on the frosted pill and fades as the lens clears.
   vec4 fg = texture(uFront, gl_FragCoord.xy / uSize) * mask * cover * uFrost * step(0.5, uTextured);
   outColor = fg + col * (1.0 - fg.a);
+  // Premultiplied alpha. Fade the bent sample into the live backdrop.
+  if (uStudioRimOnly > 0.5) {
+    outColor *= 0.72 * (1.0 - smoothstep(0.0, uStudioLens.x, -dist));
+  }
 }
 `
 
@@ -2419,6 +2432,8 @@ function createEngine(): GlassEngine | null {
     v: GlassView
     m: GlassLens
     host: Element
+    /** Nearest overlay, or null for the page. Only neighbours on the same layer share a contour. */
+    overlay: Element | null
     /** Screen px per canvas px, and the lens centre on screen (the canvas's own (cx, cy)). */
     g: number
     sx: number
@@ -2455,7 +2470,8 @@ function createEngine(): GlassEngine | null {
   let meltsChanged = false
   const measure = (v: GlassView, m: GlassLens | null | undefined): Melt | null => {
     const host = hostOf(v)
-    if (!host || !m || m.width < 2 || m.height < 2) return null
+    // Floating buttons must not melt into page controls scrolling underneath.
+    if (!host || !m || m.width < 2 || m.height < 2 || host.hasAttribute('data-glass-isolate')) return null
     const g = m.scale && m.scale > 0 ? m.scale : 1
     const radius = Math.max(0, Math.min(m.radius, m.hx - 0.5, m.hy - 0.5))
     const band = m.refraction ? (m.band ?? 0) * m.unit : 0
@@ -2463,6 +2479,7 @@ function createEngine(): GlassEngine | null {
       v,
       m,
       host,
+      overlay: host.closest(GLASS_OVERLAY_SELECTOR),
       g,
       sx: m.screenX,
       sy: m.screenY,
@@ -2532,7 +2549,7 @@ function createEngine(): GlassEngine | null {
     for (const a of pool) {
       const found: { b: Melt; gap: number; k: number; join: number }[] = []
       for (const b of pool) {
-        if (b === a || a.host.contains(b.host) || b.host.contains(a.host)) continue
+        if (b === a || a.overlay !== b.overlay || a.host.contains(b.host) || b.host.contains(a.host)) continue
         const soft = cohesionSoftness(Math.min(a.rest, b.rest))
         if (soft <= 0) continue
         const gap = Math.max(Math.abs(b.x - a.x) - a.hx - b.hx, Math.abs(b.y - a.y) - a.hy - b.hy)
@@ -2867,11 +2884,12 @@ function createEngine(): GlassEngine | null {
       set('uReach', 0)
     }
     set('uTextured', r ? 1 : 0)
-    // Always reset both uniforms: all the page's controls share this program.
+    // Always reset the Studio uniforms: all the page's controls share this program.
     const studio = r?.bezel || r?.radial ? undefined : r?.studio
     const half = Math.max(1, Math.min(m.hx, m.hy))
     const index = clamp(studio?.refFactor ?? 1.4, 1, 4)
     const maxPull = Math.max(1, Math.sqrt(index * index - 1))
+    set('uStudioRimOnly', studio?.rimOnly ? 1 : 0)
     set('uStudioLens',
       studio ? Math.min(half, clamp(studio.refThickness ?? 12, 1, 80)) / unit : 0,
       studio ? Math.min(half * 0.82 / maxPull, 1414.213562 * clamp(studio.refDistance ?? 0.012, 0, 0.2)) / unit : 0,

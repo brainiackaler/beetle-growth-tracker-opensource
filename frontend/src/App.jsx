@@ -26,6 +26,7 @@ import BreedingOverview from './components/BreedingOverview';
 import ProductionHistoryPanel from './components/ProductionHistoryPanel';
 import { saveCapturedPhotoWithFeedback } from './utils/photoAlbum';
 import LanguageSwitcher from './components/LanguageSwitcher';
+import { ActionButton } from './components/DockGlass';
 import AppNavigation from './components/AppNavigation';
 import { translate as tr, translateValue as tv, useI18n } from './i18n';
 
@@ -2160,11 +2161,11 @@ export default function App() {
 
         <h2 className="section-title">{tr("🌿 我的甲虫 (")}{beetles.length})</h2>
 
-        <button className="btn btn-primary" onClick={handleOpenAddBeetle}>
+        <ActionButton className="btn btn-primary" onClick={handleOpenAddBeetle}>
 
           {tr("➕ 新增甲虫")}
 
-        </button>
+        </ActionButton>
 
       </div>
 
@@ -2297,7 +2298,7 @@ export default function App() {
         />
 
         <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
-          <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>{submitting ? tr("正在保存...") : tr("💾 保存个体")}</button>
+          <ActionButton type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>{submitting ? tr("正在保存...") : tr("💾 保存个体")}</ActionButton>
           <button type="button" className="btn btn-ghost" onClick={handleCancelAddBeetle} style={{ flex: 1 }}>{tr("取消")}</button>
         </div>
       </SaveForm>
@@ -3346,7 +3347,7 @@ export default function App() {
 
           <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
 
-            <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>{submitting ? tr("正在保存...") : tr("✨ 保存记录")}</button>
+            <ActionButton type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>{submitting ? tr("正在保存...") : tr("✨ 保存记录")}</ActionButton>
 
             <button type="button" className="btn btn-ghost" onClick={handleCancelAddRecord} style={{ flex: 1 }}>{tr("取消")}</button>
 
@@ -3398,7 +3399,7 @@ export default function App() {
 
         <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
 
-          <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>{submitting ? tr("正在保存...") : tr("💾 保存修改")}</button>
+          <ActionButton type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>{submitting ? tr("正在保存...") : tr("💾 保存修改")}</ActionButton>
 
           <button type="button" className="btn btn-ghost" onClick={handleCancelEditBeetle} style={{ flex: 1 }}>{tr("取消")}</button>
 
@@ -3669,7 +3670,7 @@ export default function App() {
 
           <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
 
-            <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>{submitting ? tr("正在保存...") : tr("💾 保存修改")}</button>
+            <ActionButton type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>{submitting ? tr("正在保存...") : tr("💾 保存修改")}</ActionButton>
 
             <button type="button" className="btn btn-ghost" onClick={handleCancelEditRecord} style={{ flex: 1 }}>{tr("取消")}</button>
 
@@ -3848,7 +3849,7 @@ export default function App() {
 
           <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
 
-            <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>{submitting ? tr("正在保存...") : tr("💾 保存生产记录")}</button>
+            <ActionButton type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>{submitting ? tr("正在保存...") : tr("💾 保存生产记录")}</ActionButton>
 
             <button type="button" className="btn btn-ghost" onClick={handleCancelAddProduction} style={{ flex: 1 }}>{tr("取消")}</button>
 
@@ -4027,7 +4028,7 @@ export default function App() {
 
           <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
 
-            <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>{submitting ? tr("正在保存...") : tr("💾 保存修改")}</button>
+            <ActionButton type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>{submitting ? tr("正在保存...") : tr("💾 保存修改")}</ActionButton>
 
             <button type="button" className="btn btn-ghost" onClick={handleCancelEditProduction} style={{ flex: 1 }}>{tr("取消")}</button>
 
@@ -4145,6 +4146,7 @@ export default function App() {
         <>
 
           <AppNavigation
+            scrollBackdrop={content}
             logo={beetleLogo}
             activeView={navigationView}
             username={currentUsername}

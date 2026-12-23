@@ -87,7 +87,7 @@
 .shell-api-field { flex: 1 1 16rem; min-width: 0; }
 .shell-api-field .input { margin: 0; }
 
-/* 顶部是标题和工具，主导航独占底部一行。可滚动区域不延伸至导航下方。 */
+/* 顶部是标题和工具，主导航独占底部一行。滚动区为最后一行留足导航高度。 */
 :root {
   --screen-height: 100vh;
   --safe-top: env(safe-area-inset-top, 0px);
@@ -266,4 +266,240 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .app-content *, .app-navigation * { transition-duration: 0s !important; animation-duration: 0s !important; }
+}
+
+/* Composite live content through the centre. Studio draws only the curved edge.
+   The shadow and the rim remain visible even during GPU context loss. */
+[data-liquid-track] {
+  --lg-base: var(--bg-deep);
+  --lg-muted: color-mix(in srgb, var(--text-secondary) 68%, var(--text-primary));
+  --lg-accent: var(--accent-color);
+  --lg-ink: color-mix(in srgb, var(--text-primary) 64%, var(--lg-accent));
+  --lg-surface: color-mix(in srgb, var(--lg-accent) 14%, var(--lg-base));
+  --lg-rim: color-mix(in srgb, white 52%, transparent);
+  isolation: isolate;
+}
+:where([data-liquid-track="segment"]) { position: relative; }
+[data-liquid-track]:not([data-liquid-ready]) > [data-liquid-item] { touch-action: manipulation; }
+:is(.app-navigation)[data-liquid-track] {
+  isolation: isolate;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:is(.app-navigation)[data-liquid-track]::before,
+:is(.app-navigation)[data-liquid-track]::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+}
+:is(.app-navigation)[data-liquid-track]::before {
+  z-index: -2;
+  background: color-mix(in srgb, var(--lg-base) 74%, transparent);
+  -webkit-backdrop-filter: saturate(112%) blur(0.9px);
+  backdrop-filter: saturate(112%) blur(0.9px);
+  box-shadow: 0 1px 3px rgb(5 14 22 / 8%), 0 5px 18px rgb(6 18 34 / 13%);
+}
+:is(.app-navigation)[data-liquid-track]::after {
+  z-index: -1;
+  padding: 1px;
+  background: linear-gradient(165deg, var(--lg-rim), transparent 43%, transparent 58%, var(--lg-rim));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+[data-liquid-track="dock"] > [data-liquid-item] {
+  text-shadow: 0 .5px 1.5px var(--lg-base);
+}
+[data-liquid-track][data-liquid-ready] > [data-liquid-item] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--lg-muted);
+  transition: color .12s ease;
+  transform: none;
+}
+[data-liquid-track][data-liquid-ready] > [data-liquid-item][data-liquid-over] {
+  color: var(--lg-ink);
+}
+[data-liquid-ready] > [data-liquid-item] > [data-glass-highlight] { display: none; }
+
+/* One continuous lens behind the live controls. The optional
+   refraction canvas samples the icons above it only while the lens is raised. */
+[data-liquid-track] > [data-liquid-item] {
+  position: relative;
+  z-index: 1;
+  touch-action: pan-y pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-liquid-scroll] > [data-liquid-item]:not([aria-selected="true"], [aria-current="page"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"], .active) {
+  touch-action: manipulation;
+}
+
+[data-liquid-drag],
+[data-liquid-drag] > [data-liquid-item] {
+  cursor: grabbing;
+}
+
+.lg-selection,
+.lg-refraction {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  max-width: none;
+  pointer-events: none;
+}
+
+[data-liquid-track] > .lg-refraction {
+  z-index: 2;
+  opacity: 0;
+}
+
+.lg-selection {
+  --lift: 0;
+  --light: 35%;
+  --lg-tint: var(--lg-surface);
+  display: none;
+  z-index: 0;
+  border-radius: 999px;
+  background:
+    radial-gradient(ellipse 70% 65% at var(--light) -12%, rgba(255, 255, 255, calc(0.18 * var(--lift))), transparent),
+    var(--lg-tint);
+  box-shadow:
+    0 1px 4px rgba(4, 12, 25, .10),
+    0 calc(6px * var(--lift)) calc(16px * var(--lift)) rgba(4, 12, 25, calc(0.2 * var(--lift)));
+}
+
+[data-liquid-track="dock"] > .lg-selection {
+  --lg-tint: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  background-color: color-mix(in srgb, var(--lg-surface) calc(42% * var(--lift)), var(--lg-tint));
+}
+
+[data-liquid-ready] > .lg-selection {
+  display: block;
+}
+
+.lg-selection::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: var(--lift);
+  padding: 1px;
+  background:
+    radial-gradient(ellipse 60% 68% at var(--light) 0%, rgba(255,255,255,0.78), transparent),
+    linear-gradient(145deg, rgba(255,255,255,0.4), transparent 40%, transparent 64%, var(--lg-rim));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :is(.app-navigation)[data-liquid-track]::before {
+    background: var(--lg-base);
+    border: 1px solid var(--lg-muted);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :is(.app-navigation)[data-liquid-track]::after { display: none; }
+  [data-liquid-track] > .lg-selection {
+    background: var(--lg-surface);
+    box-shadow: none;
+    border: 2px solid var(--lg-accent);
+  }
+  .lg-selection::before, .lg-refraction { display: none; }
+}
+
+@media (forced-colors: active) {
+  [data-liquid-track] > .lg-selection { border-color: Highlight; }
+}
+
+/* Enlarge the original glyphs in place without moving their hit targets. */
+[data-liquid-item][data-liquid-over] > :not([data-glass-highlight], .v2-dock-count, [data-dot]) {
+  scale: var(--liquid-zoom, 1);
+}
+[data-liquid-track="dock"] [data-liquid-item] > svg { transform-origin: center bottom; }
+[data-liquid-track="dock"] [data-liquid-item] > span { transform-origin: center top; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-liquid-track][data-liquid-ready] > [data-liquid-item] { transition: none; }
+}
+
+/* Keep the last form row and its keyboard focus fully above the dock. */
+#root > .app-content {
+  margin-bottom: calc(-1 * var(--lg-dock-space, 0px));
+  padding-bottom: calc(20px + var(--lg-dock-space, 0px));
+  scroll-padding-bottom: calc(14px + var(--lg-dock-space, 0px));
+}
+#root > .app-navigation { z-index: 5; }
+#root > .app-header { z-index: 7; }
+:is(.shell-icon-button, .btn, .btn-ghost)[data-glass-host] {
+  position: relative;
+  isolation: isolate;
+  border-radius: 999px;
+  transition-property: opacity, color;
+}
+:is(.shell-icon-button, .btn-ghost)[data-glass-host] {
+  --glass-tint: #fafcfb;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+:is(.shell-icon-button, .btn-ghost)[data-glass-host]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-line);
+  box-shadow: inset 0 1px var(--glass-border), 0 2px 7px rgb(0 33 15 / 8%);
+  pointer-events: none;
+}
+@media (prefers-color-scheme: dark) {
+  :is(.shell-icon-button, .btn-ghost)[data-glass-host] { --glass-tint: #2a3431; }
+}
+.btn-primary[data-glass-host]:not([data-glass-ready]) { background: var(--primary-button-end) !important; }
+.btn-primary[data-glass-ready] {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  transform: none;
+}
+.cost-tabs {
+  display: inline-flex;
+  background: var(--glass-soft);
+  border-radius: 30px;
+  padding: 6px;
+  gap: 8px;
+}
+.cost-tab {
+  padding: 10px clamp(10px, 4vw, 24px);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.cost-tabs[data-kind="EXPENSE"] { --lg-surface: #9e3544; --lg-ink: #fff; }
+.cost-tabs[data-kind="INCOME"] { --lg-surface: #14663e; --lg-ink: #fff; }
+.cost-tabs:not([data-liquid-ready]) [aria-pressed="true"] { background: var(--lg-surface); color: white; }
+.chart-card .tab-bar { border-radius: 999px; background: var(--glass-soft); }
+.chart-card .tab-bar .tab-item { min-height: 40px; border-radius: 999px; }
+.shell-settings-panel, dialog.app-dialog[open] > :is(.card, .voice-card, .confirm-card) {
+  background-color: var(--bg-deep);
+  background-image: radial-gradient(ellipse at 0 0, var(--ambient-a), transparent 65%),
+    radial-gradient(ellipse at 100% 100%, var(--ambient-b), transparent 63%) !important;
 }
