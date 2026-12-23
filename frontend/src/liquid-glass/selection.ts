@@ -44,12 +44,16 @@ export function install(track: HTMLElement, lens: HTMLElement, canvas: HTMLCanva
     lens.style.height = height + 'px';
     lens.style.setProperty('--lift', String(raised));
     lens.style.setProperty('--light', (35 + 30 * velocity) + '%');
-    // The optical lift and stretch must not tip a diagonal drag into the wrong row.
-    const option = track.hasAttribute('data-liquid-wrapped')
+    // During a wrapped drag the gesture already tracks the last cell hit.
+    // The lens can still sit on the old cell if a second gesture starts early.
+    const wrapped = track.hasAttribute('data-liquid-wrapped');
+    const hit = wrapped && dragging ? items.find(item => item.el === target?.el) : undefined;
+    const option = hit ?? (wrapped
       ? nearest(items, x.x, y.x, items.find(item => item.el === over) ?? active)
-      : nearest(items, center, cy);
-    highlight(Math.abs(option.x - center) < option.width * 0.58
-      && Math.abs(option.y - cy) < option.height * 0.58 ? option.el : undefined);
+      : nearest(items, center, cy));
+    const near = Math.abs(option.x - center) < option.width * 0.58
+      && Math.abs(option.y - cy) < option.height * 0.58;
+    highlight(hit || near ? option.el : undefined);
     // Magnify the live glyphs, even if the first SVG texture is still decoding.
     if (over) {
       const distance = Math.abs(option.x - center) / option.width;
