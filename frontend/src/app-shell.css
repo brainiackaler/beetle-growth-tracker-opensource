@@ -134,6 +134,8 @@
 }
 .app-content :where(input, select, textarea) { min-width: 0; max-width: 100%; }
 .app-navigation {
+  position: relative;
+  isolation: isolate;
   flex: none;
   order: 1;
   margin: 8px auto 0;
