@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { translate as tr } from '../i18n';
 
 
@@ -28,6 +28,15 @@ export default function GrowthChart({ records = [] }) {
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
 
+  const points = useMemo(() => records
+    .filter(r => r?.recordDate && /^\d{4}-\d{2}-\d{2}$/.test(r.recordDate)
+      && Number.isFinite(Date.parse(r.recordDate)) && new Date(r.recordDate).toISOString().slice(0, 10) === r.recordDate
+      && r[activeTab] != null && String(r[activeTab]).trim() !== '')
+    .map(r => ({ date: r.recordDate, value: Number(r[activeTab]) }))
+    .filter(p => Number.isFinite(p.value) &&
+      (activeTab === 'temperature' || (activeTab === 'humidity' ? p.value >= 0 && p.value <= 100 : p.value > 0)))
+    .sort((a, b) => a.date.localeCompare(b.date)), [activeTab, records]);
+
   const drawChart = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -50,25 +59,17 @@ export default function GrowthChart({ records = [] }) {
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, width, height);
 
-    // Extract valid data points (ascending order by date)
-    const points = records
-      .filter(r => r[activeTab] && parseFloat(r[activeTab]) > 0)
-      .map(r => ({
-        date: r.recordDate || '',
-        value: parseFloat(r[activeTab])
-      }))
-      .reverse(); // Backend list is descending (newest first), reverse to show chronologically
-
-    if (points.length < 2) {
-      return; // Not enough data to draw line
-    }
-
-    const color = COLORS[activeTab];
+    if (points.length < 2 || width < 100 || height < 80) return;
+    const light = window.matchMedia('(prefers-color-scheme: light)').matches;
+    const accent = { weight: '#126839', length: '#195b99', temperature: '#a04a0a', humidity: '#743f96' }[activeTab];
+    const color = light ? { ...COLORS[activeTab], line: accent, dot: accent } : COLORS[activeTab];
+    const style = getComputedStyle(canvas);
+    const ink = style.getPropertyValue('--text-secondary').trim();
     const unit = UNITS[activeTab];
 
     // Margins
-    const padLeft = 50;
-    const padRight = 20;
+    const padLeft = 58;
+    const padRight = 24;
     const padTop = 30;
     const padBottom = 30;
     const chartW = width - padLeft - padRight;
@@ -85,15 +86,15 @@ export default function GrowthChart({ records = [] }) {
     }
     const valRange = maxVal - minVal;
     const verticalPadding = valRange * 0.15;
-    minVal = Math.max(0, minVal - verticalPadding); // Avoid negative values for weight/length
+    minVal = activeTab === 'temperature' ? minVal - verticalPadding : Math.max(0, minVal - verticalPadding); // Avoid negative values for weight/length
     maxVal += verticalPadding;
 
     // --- Draw Grid Lines & Y-Axis Labels ---
     const gridLines = 4;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.strokeStyle = style.getPropertyValue('--chart-rule').trim();
     ctx.lineWidth = 1;
-    ctx.font = '10px -apple-system, sans-serif';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+    ctx.font = '12px -apple-system, sans-serif';
+    ctx.fillStyle = ink;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
 
@@ -158,60 +159,66 @@ export default function GrowthChart({ records = [] }) {
     });
 
     // --- Draw X-Axis Date Labels ---
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
-    ctx.font = '10px -apple-system, sans-serif';
+    ctx.fillStyle = ink;
+    ctx.font = '12px -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
 
-    const maxLabels = Math.min(6, points.length);
-    const step = Math.max(1, Math.ceil(coords.length / maxLabels));
-
-    coords.forEach((c, i) => {
-      if (i % step === 0 || i === coords.length - 1) {
-        // Format date to MM-DD
-        const label = c.date.length > 5 ? c.date.substring(5) : c.date;
-        ctx.fillText(label, c.x, padTop + chartH + 8);
-      }
+    const last = coords.at(-1);
+    const multiYear = last.date.slice(0, 4) !== coords[0].date.slice(0, 4);
+    const gap = multiYear ? 84 : 48;
+    let previous = -Infinity;
+    let previousDate;
+    coords.forEach((c, index) => {
+      if (c.date === previousDate || c.x - previous < gap) return;
+      if (index > 0 && c !== last && (c.date === last.date || last.x - c.x < gap)) return;
+      const atRight = multiYear && c === last;
+      ctx.textAlign = atRight ? 'right' : 'center';
+      ctx.fillText(multiYear ? c.date : c.date.slice(5), atRight ? width - 4 : c.x, padTop + chartH + 8);
+      previousDate = c.date;
+      previous = c.x;
     });
 
     // --- Unit Label ---
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
-    ctx.font = '10px -apple-system, sans-serif';
+    ctx.fillStyle = ink;
+    ctx.font = '12px -apple-system, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'bottom';
     ctx.fillText(`${unit}`, padLeft, padTop - 8);
-  }, [records, activeTab]);
+  }, [points, activeTab]);
 
   useEffect(() => {
-    const handleResize = () => {
-      drawChart();
-    };
-
-    window.addEventListener('resize', handleResize);
-    // Draw chart initially and on updates
+    const observer = new ResizeObserver(drawChart);
+    observer.observe(containerRef.current);
+    const theme = window.matchMedia('(prefers-color-scheme: light)');
+    theme.addEventListener('change', drawChart);
     drawChart();
-
-    return () => window.removeEventListener('resize', handleResize);
+    return () => {
+      theme.removeEventListener('change', drawChart);
+      observer.disconnect();
+    };
   }, [drawChart]);
 
-  const hasData = records.filter(r => r[activeTab] && parseFloat(r[activeTab]) > 0).length >= 2;
+  const hasData = points.length >= 2;
 
   return (
     <div className="card chart-card">
       <div className="section-title">{tr("📊 成长曲线")}</div>
       <div className="tab-bar">
         {Object.keys(LABELS).map(key => (
-          <div
+          <button
+            type="button"
+            aria-pressed={activeTab === key}
             key={key}
             className={`tab-item ${activeTab === key ? 'active' : ''}`}
             onClick={() => setActiveTab(key)}
           >
             {tr(LABELS[key])}
-          </div>
+          </button>
         ))}
       </div>
       <div className="canvas-container" ref={containerRef}>
-        <canvas className="canvas-element" ref={canvasRef} />
+        <canvas className="canvas-element" role="img" aria-label={tr(LABELS[activeTab])} ref={canvasRef} />
         {!hasData && (
           <div className="chart-no-data">
             <div>{tr("📈 数据点不足 (需要至少 2 个记录)")}</div>

@@ -38,6 +38,24 @@ Component({
   lifetimes: {
     ready() {
       this._canvasReady = false
+      this._light = wx.getAppBaseInfo?.().theme === 'light'
+      this._onTheme = ({ theme }) => {
+        this._light = theme === 'light'
+        this.draw()
+      }
+      wx.onThemeChange?.(this._onTheme)
+      this.initCanvas()
+    },
+    detached() {
+      this._request = null
+      this._canvasReady = false
+      if (this._onTheme) wx.offThemeChange?.(this._onTheme)
+      this._ctx = null
+    }
+  },
+
+  pageLifetimes: {
+    resize() {
       this.initCanvas()
     }
   },
@@ -56,11 +74,13 @@ Component({
     },
 
     initCanvas() {
+      const request = {}
+      this._request = request
       const query = this.createSelectorQuery()
       query.select('#growthCanvas')
         .fields({ node: true, size: true })
         .exec(res => {
-          if (!res || !res[0] || !res[0].node) return
+          if (this._request !== request || !res?.[0]?.node || !res[0].width || !res[0].height) return
           const canvas = res[0].node
           const ctx = canvas.getContext('2d')
           const dpr = wx.getWindowInfo().pixelRatio || 2
@@ -83,7 +103,9 @@ Component({
       const h = this._height
       const records = this.data.records || []
       const key = this.data.activeTab
-      const color = COLORS[key]
+      const accent = { weight: '#11643d', length: '#135b90', temperature: '#ae5000', humidity: '#653790' }[key]
+      const color = this._light ? { ...COLORS[key], line: accent, dot: accent } : COLORS[key]
+      const labelColor = this._light ? '#365343' : '#d0e1d6'
       const unit = UNITS[key]
 
       // 清空画布
@@ -91,12 +113,12 @@ Component({
 
       // 提取有效数据点（按日期升序）
       const points = records
-        .filter(r => r[key] && parseFloat(r[key]) > 0)
-        .map(r => ({
-          date: r.recordDate || '',
-          value: parseFloat(r[key])
-        }))
-        .reverse() // records 是按日期降序的，反转为升序
+        .filter(r => r && typeof r.recordDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.recordDate)
+          && Number.isFinite(Date.parse(r.recordDate)) && new Date(r.recordDate).toISOString().slice(0, 10) === r.recordDate
+          && r[key] != null && String(r[key]).trim() !== '')
+        .map(r => ({ date: r.recordDate, value: Number(r[key]) }))
+        .filter(p => Number.isFinite(p.value) && (key === 'temperature' || (key === 'humidity' ? p.value >= 0 && p.value <= 100 : p.value > 0)))
+        .sort((a, b) => a.date.localeCompare(b.date))
 
       if (points.length < 2) {
         this.setData({ noData: true })
@@ -106,7 +128,7 @@ Component({
 
       // 边距
       const padLeft = 60
-      const padRight = 20
+      const padRight = 24
       const padTop = 30
       const padBottom = 40
       const chartW = w - padLeft - padRight
@@ -127,10 +149,10 @@ Component({
 
       // --- 绘制网格线 ---
       const gridLines = 4
-      ctx.strokeStyle = 'rgba(255,255,255,0.06)'
+      ctx.strokeStyle = this._light ? '#cbdcd0' : '#52695a'
       ctx.lineWidth = 0.5
-      ctx.font = '10px -apple-system, sans-serif'
-      ctx.fillStyle = 'rgba(255,255,255,0.3)'
+      ctx.font = '12px -apple-system, sans-serif'
+      ctx.fillStyle = labelColor
       ctx.textAlign = 'right'
       ctx.textBaseline = 'middle'
 
@@ -195,24 +217,30 @@ Component({
       })
 
       // --- 绘制 X 轴日期标签 ---
-      ctx.fillStyle = 'rgba(255,255,255,0.3)'
-      ctx.font = '9px -apple-system, sans-serif'
+      ctx.fillStyle = labelColor
+      ctx.font = '12px -apple-system, sans-serif'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'top'
 
-      // 最多显示 6 个标签避免重叠
-      const maxLabels = 6
-      const step = Math.max(1, Math.ceil(coords.length / maxLabels))
+      // 优先保留首尾日期，跨年时留足年份宽度。
+      const last = coords[coords.length - 1]
+      const multiYear = coords[0].date.slice(0, 4) !== last.date.slice(0, 4)
+      const gap = multiYear ? 82 : 48
+      let previous = -Infinity
+      let previousDate
       coords.forEach((c, i) => {
-        if (i % step === 0 || i === coords.length - 1) {
-          const label = c.date.length > 5 ? c.date.substring(5) : c.date // MM-DD
-          ctx.fillText(label, c.x, padTop + chartH + 10)
-        }
+        if (c.date === previousDate || c.x - previous < gap) return
+        if (i > 0 && c !== last && (c.date === last.date || last.x - c.x < gap)) return
+        ctx.textAlign = multiYear && c === last ? 'right' : 'center'
+        const x = multiYear && c === last ? w - 4 : c.x
+        ctx.fillText(multiYear ? c.date : c.date.slice(5), x, padTop + chartH + 10)
+        previous = c.x
+        previousDate = c.date
       })
 
       // --- 单位标签 ---
-      ctx.fillStyle = 'rgba(255,255,255,0.25)'
-      ctx.font = '9px -apple-system, sans-serif'
+      ctx.fillStyle = labelColor
+      ctx.font = '12px -apple-system, sans-serif'
       ctx.textAlign = 'left'
       ctx.textBaseline = 'bottom'
       ctx.fillText(unit, padLeft, padTop - 6)

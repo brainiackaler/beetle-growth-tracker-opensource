@@ -1,3 +1,4 @@
+import { Dialog } from './Dialog';
 import LoadingIndicator from './LoadingIndicator';
 import { useEffect, useRef, useState } from 'react';
 import { translate as tr } from '../../i18n';
@@ -99,19 +100,19 @@ export default function ImageAnnotationModal({ imageUrl, onClose, onSave }) {
   };
 
   return (
-    <div className="annotation-overlay" onClick={onClose}>
+    <Dialog className="annotation-overlay" label={tr("🖍️ 图片批注")} onClose={onClose}>
       <div className="annotation-modal" onClick={event => event.stopPropagation()}>
         <div className="annotation-header">
           <div>
             <strong>{tr("🖍️ 图片批注")}</strong>
             <span>{tr("直接在图片上圈画重点")}</span>
           </div>
-          <button type="button" className="annotation-close" onClick={onClose}>✕</button>
+          <button type="button" className="annotation-close" aria-label={tr("关闭")} onClick={onClose}>✕</button>
         </div>
 
         <div className="annotation-canvas-wrap">
           {!isReady && !error && <LoadingIndicator className="annotation-loading" label={tr("图片加载中...")} />}
-          {error && <span className="annotation-error">{error}</span>}
+          {error && <span className="annotation-error" role="alert">{tr(error)}</span>}
           <canvas
             ref={canvasRef}
             className="annotation-canvas"
@@ -137,6 +138,6 @@ export default function ImageAnnotationModal({ imageUrl, onClose, onSave }) {
           <button type="button" className="btn btn-primary btn-small annotation-save" onClick={save} disabled={!isReady}>{tr("保存批注")}</button>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

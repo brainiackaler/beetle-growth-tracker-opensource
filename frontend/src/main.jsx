@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import './app-shell.css'
+import './workspace.css'
 import App from './App.jsx'
 import { I18nProvider } from './i18n'
 
@@ -55,11 +56,20 @@ import { I18nProvider } from './i18n'
   };
   document.addEventListener('pointerdown', beforeEntry, { capture: true, passive: true });
   document.addEventListener('focus', beforeEntry, true);
-  const preventPagePinch = event => {
-    if (event.cancelable) event.preventDefault();
-  };
-  for (const name of ['gesturestart', 'gesturechange']) {
-    document.addEventListener(name, preventPagePinch, { passive: false, capture: true });
+  // 可视区因键盘缩小时保留当前输入框，双指缩放仍由浏览器接管。
+  const viewport = window.visualViewport;
+  if (viewport) {
+    const fitKeyboard = () => {
+      const field = document.activeElement;
+      if (viewport.scale === 1 && field?.matches(textEntry) && innerHeight - viewport.height > 100) {
+        document.documentElement.style.setProperty('--keyboard-height', viewport.height + 'px');
+        field.scrollIntoView({ block: 'nearest' });
+      } else {
+        document.documentElement.style.removeProperty('--keyboard-height');
+      }
+    };
+    viewport.addEventListener('resize', fitKeyboard);
+    document.addEventListener('focusout', () => requestAnimationFrame(fitKeyboard));
   }
 })();
 

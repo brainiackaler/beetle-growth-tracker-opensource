@@ -51,13 +51,16 @@ export default function AppNavigation({
     <>
       <header className="app-header">
         <h1 className="shell-brand-heading">
-          <button type="button" className="brand shell-brand" onClick={onGoHome} aria-label={tr('返回首页')} title={tr('返回首页')}>
+          <span className="brand shell-brand">
             <img src={logo} alt="" width="32" height="32" />
             <span className="brand-title">{tr('甲虫成长记录')}</span>
-          </button>
+          </span>
         </h1>
         <div className="shell-header-tools">
-          <button type="button" className="shell-icon-button" onClick={onOpenSearch} aria-label={tr('搜索')} title={tr('搜索')}>
+          <button type="button" className="shell-icon-button" aria-haspopup="dialog" onClick={event => {
+              event.currentTarget.focus({ preventScroll: true });
+              onOpenSearch();
+            }} aria-label={tr('搜索')} title={tr('搜索')}>
             <ShellIcon path="M15.5 15.5 20 20m-2.5-9a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0z" />
           </button>
           <details className="shell-settings" ref={settings}>
@@ -70,7 +73,9 @@ export default function AppNavigation({
               <button type="button" className="status-indicator" onClick={() => runSettingAction(onToggleApiConfig)}
                 aria-expanded={showApiConfig} aria-controls={showApiConfig ? 'api-configuration' : undefined}>
                 <span className={`status-dot ${backendStatus}`} aria-hidden="true" />
-                {tr(backendStatus === 'connected' ? '已连接' : '连接失败')}
+                <span>{tr(backendStatus === 'connected' ? '已连接' : '连接失败')}
+                <small>{tr(showApiConfig ? '隐藏端点配置' : '修改端点配置')}</small>
+              </span>
               </button>
               <button type="button" className="shell-setting-action" onClick={() => runSettingAction(onLogout)}>{tr('退出')}</button>
             </div>
@@ -79,7 +84,7 @@ export default function AppNavigation({
       </header>
       <nav className="app-navigation" aria-label={tr('主导航')}>
         {destinations.map(({ id, label, path }) => (
-          <button type="button" className="shell-nav-button" key={id} title={tr(label)}
+          <button type="button" className="shell-nav-button" key={id} data-view={id} title={tr(label)}
             aria-current={activeView === id ? 'page' : undefined} onClick={id === 'home' ? onGoHome : () => onNavigate(id)}>
             <ShellIcon path={path} />
             <span className="shell-nav-label">{tr(label)}</span>

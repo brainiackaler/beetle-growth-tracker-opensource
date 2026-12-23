@@ -1,17 +1,23 @@
 /* ========================================
-   甲虫成长记录 — Glassmorphism 深色主题
+   甲虫成长记录 — 主题与全局控件
    ======================================== */
 
 page {
+  --ink: #f1f7f3;
+  --muted: #c2d3c8;
+  --green: #95e7b6;
+  --warning: #ffd08a;
+  --danger: #ffbba9;
+  --blue: #a8dbff;
+  --purple: #dfc6ff;
   background: linear-gradient(165deg, #0a1a0a 0%, #142814 30%, #1a2e1a 55%, #2a1a0a 100%);
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
   min-height: 100vh;
 }
 
 .page {
   min-height: 100vh;
-  padding: 24rpx 28rpx 60rpx;
   box-sizing: border-box;
   position: relative;
 }
@@ -45,11 +51,11 @@ page {
 
 /* --- 区块标题 --- */
 .section-title {
-  margin: 36rpx 0 20rpx;
-  font-size: 32rpx;
+  margin: 18px 0 10px;
+  font-size: clamp(14px, 32rpx, 19px);
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.75);
-  letter-spacing: 2rpx;
+  color: var(--muted);
+  letter-spacing: 1px;
   position: relative;
   z-index: 1;
 }
@@ -57,11 +63,11 @@ page {
 .section-title::before {
   content: '';
   display: inline-block;
-  width: 6rpx;
-  height: 28rpx;
-  margin-right: 14rpx;
+  width: 3px;
+  height: 14px;
+  margin-right: 7px;
   background: linear-gradient(180deg, #5dbd8a, #2f6f4f);
-  border-radius: 3rpx;
+  border-radius: 2px;
   vertical-align: middle;
 }
 
@@ -70,12 +76,12 @@ page {
   position: relative;
   z-index: 1;
   background: rgba(255, 255, 255, 0.07);
-  backdrop-filter: blur(40rpx);
-  -webkit-backdrop-filter: blur(40rpx);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border: 1rpx solid rgba(255, 255, 255, 0.12);
-  border-radius: 20rpx;
-  padding: 28rpx;
-  margin-bottom: 20rpx;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 10px;
   box-shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.25),
               inset 0 1rpx 0 rgba(255, 255, 255, 0.08);
   animation: cardFadeIn 0.4s ease-out both;
@@ -102,8 +108,8 @@ page {
 
 /* --- 次要文字 --- */
 .muted {
-  color: rgba(255, 255, 255, 0.45);
-  font-size: 26rpx;
+  color: var(--muted);
+  font-size: clamp(12px, 26rpx, 15px);
 }
 
 /* --- 输入框 --- */
@@ -111,15 +117,15 @@ page {
 .textarea,
 .picker {
   width: 100%;
-  min-height: 80rpx;
-  padding: 20rpx 24rpx;
-  margin-bottom: 18rpx;
+  min-height: 40px;
+  padding: 10px 12px;
+  margin-bottom: 9px;
   box-sizing: border-box;
   background: rgba(255, 255, 255, 0.06);
   border: 1rpx solid rgba(255, 255, 255, 0.1);
-  border-radius: 14rpx;
-  font-size: 28rpx;
-  color: rgba(255, 255, 255, 0.9);
+  border-radius: 7px;
+  font-size: clamp(12px, 28rpx, 16px);
+  color: var(--ink);
   transition: all 0.3s ease;
 }
 
@@ -132,7 +138,7 @@ page {
 
 .input::placeholder,
 .textarea::placeholder {
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--muted);
 }
 
 /* picker 文字颜色（未选时为占位色） */
@@ -143,31 +149,31 @@ page {
 }
 
 .picker-placeholder {
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--muted);
 }
 
 .textarea {
-  min-height: 140rpx;
+  min-height: 70px;
 }
 
 /* --- 按钮行 --- */
 .button-row {
   display: flex;
-  gap: 16rpx;
+  gap: 8px;
   align-items: center;
 }
 
 /* --- 主按钮 --- */
 .primary-btn {
   flex: 1;
-  min-height: 84rpx;
+  min-height: 42px;
   background: linear-gradient(135deg, rgba(47, 111, 79, 0.85) 0%, rgba(35, 90, 60, 0.95) 100%);
   color: #ffffff;
   border: 1rpx solid rgba(93, 189, 138, 0.3);
-  border-radius: 14rpx;
-  font-size: 28rpx;
+  border-radius: 7px;
+  font-size: clamp(12px, 28rpx, 16px);
   font-weight: 600;
-  letter-spacing: 2rpx;
+  letter-spacing: 1px;
   box-shadow: 0 4rpx 20rpx rgba(47, 111, 79, 0.3);
   transition: all 0.2s ease;
   position: relative;
@@ -186,14 +192,14 @@ page {
 /* --- 危险按钮 --- */
 .danger-btn {
   flex: 1;
-  min-height: 84rpx;
+  min-height: 42px;
   background: linear-gradient(135deg, rgba(155, 61, 48, 0.7) 0%, rgba(130, 45, 35, 0.85) 100%);
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
   border: 1rpx solid rgba(200, 80, 60, 0.3);
-  border-radius: 14rpx;
-  font-size: 28rpx;
+  border-radius: 7px;
+  font-size: clamp(12px, 28rpx, 16px);
   font-weight: 600;
-  letter-spacing: 2rpx;
+  letter-spacing: 1px;
   box-shadow: 0 4rpx 20rpx rgba(155, 61, 48, 0.2);
   transition: all 0.2s ease;
 }
@@ -209,14 +215,14 @@ page {
 /* --- 幽灵按钮 --- */
 .ghost-btn {
   flex: 1;
-  min-height: 84rpx;
+  min-height: 42px;
   background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--muted);
   border: 1rpx solid rgba(255, 255, 255, 0.15);
-  border-radius: 14rpx;
-  font-size: 28rpx;
+  border-radius: 7px;
+  font-size: clamp(12px, 28rpx, 16px);
   font-weight: 500;
-  letter-spacing: 2rpx;
+  letter-spacing: 1px;
   transition: all 0.2s ease;
 }
 
@@ -234,10 +240,10 @@ page {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 56rpx;
-  padding: 0 24rpx;
-  border-radius: 10rpx;
-  font-size: 24rpx;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 5px;
+  font-size: clamp(12px, 24rpx, 14px);
   font-weight: 500;
   transition: all 0.2s ease;
 }
@@ -252,15 +258,15 @@ page {
 
 .small-danger-btn {
   background: rgba(155, 61, 48, 0.5);
-  color: rgba(255, 180, 160, 0.9);
+  color: var(--danger);
   border: 1rpx solid rgba(200, 80, 60, 0.25);
 }
 
 /* --- 备注 --- */
 .notes {
-  margin-top: 14rpx;
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 26rpx;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: clamp(12px, 26rpx, 15px);
   line-height: 1.6;
 }
 
@@ -270,60 +276,60 @@ page {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 60rpx 0;
-  color: rgba(255, 255, 255, 0.35);
+  padding: 30px 0;
+  color: var(--muted);
 }
 
 .empty-icon {
-  font-size: 80rpx;
-  margin-bottom: 20rpx;
+  font-size: clamp(36px, 80rpx, 46px);
+  margin-bottom: 10px;
 }
 
 .empty-text {
-  font-size: 28rpx;
+  font-size: clamp(12px, 28rpx, 16px);
 }
 
 /* --- 标签胶囊 --- */
 .tag {
   display: inline-flex;
   align-items: center;
-  padding: 6rpx 18rpx;
+  padding: 3px 9px;
   background: rgba(93, 189, 138, 0.15);
   border: 1rpx solid rgba(93, 189, 138, 0.25);
-  border-radius: 20rpx;
-  font-size: 22rpx;
-  color: rgba(150, 230, 180, 0.9);
+  border-radius: 10px;
+  font-size: clamp(12px, 22rpx, 14px);
+  color: var(--green);
 }
 
 .tag-dot {
-  width: 10rpx;
-  height: 10rpx;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: #5dbd8a;
-  margin-right: 10rpx;
+  margin-right: 5px;
 }
 
 /* --- 指标切换栏 --- */
 .tab-bar {
   display: flex;
-  gap: 8rpx;
-  margin-bottom: 20rpx;
+  gap: 4px;
+  margin-bottom: 10px;
 }
 
 .tab-item {
   flex: 1;
   text-align: center;
-  padding: 14rpx 0;
-  font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.45);
+  padding: 7px 0;
+  font-size: clamp(12px, 24rpx, 14px);
+  color: var(--muted);
   background: rgba(255, 255, 255, 0.04);
   border: 1rpx solid rgba(255, 255, 255, 0.08);
-  border-radius: 10rpx;
+  border-radius: 5px;
   transition: all 0.25s ease;
 }
 
 .tab-item.active {
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
   background: rgba(93, 189, 138, 0.2);
   border-color: rgba(93, 189, 138, 0.4);
 }
@@ -331,4 +337,88 @@ page {
 picker {
   width: 100%;
   display: block;
+}
+
+/* 表单控件按可用空间折行，横屏保留手势区。 */
+.page {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 14px calc(14px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.page button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 9px 13px;
+  line-height: 1.35;
+  box-sizing: border-box;
+  white-space: normal;
+}
+.page .primary-btn { width: 100%; }
+.page .button-row, .page .detail-actions, .page .record-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.button-row button, .detail-actions button { flex: 1 1 115px; width: auto; }
+.page .create-toggle { margin-block: 12px; }
+.page .date-clear { width: auto; margin-bottom: 10px; }
+.page .account-row .ghost-btn, .page .account-settings .ghost-btn {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
+  margin-left: auto;
+}
+.page .language-row { flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.language-row picker { min-width: 0; max-width: 100%; }
+.page .language-picker { display: flex; align-items: center; min-height: 44px; max-width: 100%; white-space: normal; box-sizing: border-box; }
+.form-card radio-group { display: flex; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 6px; }
+.form-card radio-group label { display: flex; min-height: 44px; align-items: center; }
+.input, .picker { min-height: 46px; }
+.input, .picker, .textarea { padding: 11px 12px; font-size: 16px; }
+.page .field-placeholder { color: var(--muted); }
+@media (min-width: 600px) {
+  .page .card { padding: 18px; margin-bottom: 14px; }
+  .page .hero { padding: 10px 0; }
+  .page .hero-icon, .page .hero-divider { display: none; }
+  .page .hero-title { font-size: 24px; }
+  .page .card, .page .chart-wrap { border-radius: 16px; }
+  .page .section-title { font-size: 18px; margin: 18px 0 10px; }
+  .page .input, .page .picker, .page .textarea { margin-bottom: 10px; }
+  .page .textarea { min-height: 86px; height: 96px; }
+}
+@media (prefers-color-scheme: light) {
+  page {
+    --ink: #183328;
+    --muted: #456151;
+    --green: #11643d;
+    --warning: #78430e;
+    --danger: #932f29;
+    --blue: #125a8c;
+    --purple: #653790;
+    background: #edf5ee;
+  }
+  .page .card, .page .beetle-card {
+    background: #fff;
+    border-color: #d3e4d9;
+    box-shadow: 0 4px 13px rgba(22, 68, 40, .06);
+  }
+  .page .hero-title { color: var(--green); background: none; }
+  .page .input, .page .textarea, .page .picker, .page .language-picker,
+  .page .small-btn, .page .ghost-btn, .page .info-tag, .page .meta-tag, .page .metric-item {
+    background: #f0f7f2;
+    border-color: #bdcec4;
+  }
+  .page .small-danger-btn { background: #fff1ee; border-color: #f3c5be; }
+  .page .danger-btn { color: #fff; background: #a7382c; }
+  .page .login-error { color: var(--danger); }
+  .page .login-note { color: var(--muted); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page .card { animation: none; }
+  .page button, .page .beetle-card, .page .input, .page .textarea { transition: none; }
 }

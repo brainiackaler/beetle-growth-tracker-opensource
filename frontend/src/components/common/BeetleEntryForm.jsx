@@ -1,3 +1,5 @@
+import { PhotoPreview } from './Dialog';
+import { cardButton } from '../../utils/interaction';
 import { useState } from 'react';
 import { COMMON_SPECIES, DEFAULT_SUBSPECIES_MAP, DEFAULT_BLOODLINE_MAP } from '../../utils/dict';
 import { saveCapturedPhotoWithFeedback } from '../../utils/photoAlbum';
@@ -152,9 +154,9 @@ export default function BeetleEntryForm({ beetle, onChange, showDates = false, m
           onChange={e => handleChange('name', e.target.value)}
         />
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '8px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px', marginTop: '8px' }}>
         <div>
-          <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)', marginBottom: '4px' }}>
+          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>
             {tr("品种")}
             <label style={{ marginLeft: '8px', cursor: 'pointer', color: 'var(--accent-color)' }}>
               <input type="checkbox" checked={beetle.isCustomSpecies} onChange={e => handleChange('isCustomSpecies', e.target.checked)} style={{ marginRight: '4px' }} />
@@ -180,7 +182,7 @@ export default function BeetleEntryForm({ beetle, onChange, showDates = false, m
           )}
         </div>
         <div>
-          <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)', marginBottom: '4px' }}>
+          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>
             {tr("亚种")}
             <label style={{ marginLeft: '8px', cursor: 'pointer', color: 'var(--accent-color)' }}>
               <input type="checkbox" checked={beetle.isCustomSubspecies} onChange={e => handleChange('isCustomSubspecies', e.target.checked)} style={{ marginRight: '4px' }} />
@@ -207,7 +209,7 @@ export default function BeetleEntryForm({ beetle, onChange, showDates = false, m
           )}
         </div>
         <div>
-          <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)', marginBottom: '4px' }}>{tr("阶段")}</div>
+          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>{tr("阶段")}</div>
           <select className="select" style={{ padding: '8px', fontSize: '13px' }} value={stage} onChange={e => handleStageChange(e.target.value)}>
             <option value="成虫">{tr("成虫")}</option>
             <option value="幼虫">{tr("幼虫")}</option>
@@ -216,7 +218,7 @@ export default function BeetleEntryForm({ beetle, onChange, showDates = false, m
         </div>
         {stage === '幼虫' ? (
           <div>
-            <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)', marginBottom: '4px' }}>{tr("龄期")}</div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>{tr("龄期")}</div>
             <select className="select" style={{ padding: '8px', fontSize: '13px' }} value={beetle.instar || 'L1'} onChange={e => handleChange('instar', e.target.value)}>
               <option value="L1">{tr("L1 (一龄)")}</option>
               <option value="L2">{tr("L2 (二龄)")}</option>
@@ -225,12 +227,12 @@ export default function BeetleEntryForm({ beetle, onChange, showDates = false, m
           </div>
         ) : (
           <div>
-            <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)', marginBottom: '4px' }}>{tr("尺寸 (mm)")}</div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>{tr("尺寸 (mm)")}</div>
             <input type="number" step="0.1" className="input" style={{ padding: '8px', fontSize: '13px' }} placeholder={tr("如: 75.5")} value={adultSize || ''} onChange={e => handleAdultLengthChange(e.target.value)} />
           </div>
         )}
         <div>
-          <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)', marginBottom: '4px' }}>{tr("性别")}</div>
+          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>{tr("性别")}</div>
           <select className="select" style={{ padding: '8px', fontSize: '13px' }} value={gender} onChange={e => handleChange('gender', e.target.value)}>
             <option value="未辨识">{tr("未辨识")}</option>
             <option value="公虫">{tr("公虫 ♂")}</option>
@@ -238,7 +240,7 @@ export default function BeetleEntryForm({ beetle, onChange, showDates = false, m
           </select>
         </div>
         <div>
-          <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)', marginBottom: '4px' }}>
+          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>
             {tr("血统")}
             <label style={{ marginLeft: '8px', cursor: 'pointer', color: 'var(--accent-color)' }}>
               <input type="checkbox" checked={beetle.isCustomBloodline} onChange={e => handleChange('isCustomBloodline', e.target.checked)} style={{ marginRight: '4px' }} />
@@ -318,11 +320,11 @@ export default function BeetleEntryForm({ beetle, onChange, showDates = false, m
 
       {/* 照片上传区块 */}
       <div style={{ marginTop: '12px' }}>
-        <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)', marginBottom: '4px' }}>{tr("📸 专属照片 (选填)")}</div>
+        <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>{tr("📸 专属照片 (选填)")}</div>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           {(beetle.images || []).map((img, idx) => (
-            <div key={idx} style={{ position: 'relative', width: '60px', height: '60px', borderRadius: '6px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.1)' }}>
-              <img src={img.previewUrl || img} alt="preview" style={{ width: '100%', height: '100%', objectFit: 'cover', cursor: 'pointer' }} onClick={() => setLightboxUrl(img.previewUrl || img)} />
+            <div key={idx} className="photo-sample">
+              <img src={img.previewUrl || img} alt={tr("照片预览")} style={{ width: '100%', height: '100%', objectFit: 'cover', cursor: 'pointer' }} {...cardButton} onClick={() => setLightboxUrl(img.previewUrl || img)} />
               <button
                 type="button"
                 onClick={() => {
@@ -333,7 +335,7 @@ export default function BeetleEntryForm({ beetle, onChange, showDates = false, m
                   newImgs.splice(idx, 1);
                   handleChange('images', newImgs);
                 }}
-                style={{ position: 'absolute', top: 0, right: 0, background: 'rgba(0,0,0,0.6)', color: 'white', border: 'none', width: '20px', height: '20px', cursor: 'pointer', fontSize: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                className="img-remove" aria-label={tr("移除照片")}
               >
                 ×
               </button>
@@ -358,21 +360,7 @@ export default function BeetleEntryForm({ beetle, onChange, showDates = false, m
           )}
         </div>
       </div>
-      {lightboxUrl && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0,0,0,0.85)', zIndex: 99999,
-          display: 'flex', alignItems: 'center', justifyContent: 'center'
-        }} onClick={() => setLightboxUrl(null)}>
-          <span style={{
-            position: 'absolute', top: '20px', right: '20px', color: 'white',
-            fontSize: '30px', cursor: 'pointer', background: 'rgba(0,0,0,0.5)',
-            width: '40px', height: '40px', borderRadius: '50%',
-            display: 'flex', alignItems: 'center', justifyContent: 'center'
-          }} onClick={() => setLightboxUrl(null)}>✕</span>
-          <img src={lightboxUrl} alt="Preview Full" style={{ maxWidth: '90vw', maxHeight: '90vh', objectFit: 'contain' }} onClick={(e) => e.stopPropagation()} />
-        </div>
-      )}
+      {lightboxUrl && <PhotoPreview url={lightboxUrl} onClose={() => setLightboxUrl(null)} />}
     </div>
   );
 }

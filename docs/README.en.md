@@ -332,7 +332,14 @@ local storage. Signing out removes it. The Mini Program currently covers core
 individual and growth records; use the web app for batches, breeding, finances,
 and advanced reminder administration.
 
+Tap **Add Beetle** to open the form. You can collapse and reopen it on the
+same page without losing your entries. Editing a growth record scrolls to
+the corresponding form.
+
 ## 10. Using the application
+
+On desktop and mobile browsers, use the bottom navigation to switch between
+Overview, Breeding, Reminders, and Finance.
 
 1. Register or sign in. Each account can access only its own business data.
 2. Open **Settings and account** in the top right to choose the system language,

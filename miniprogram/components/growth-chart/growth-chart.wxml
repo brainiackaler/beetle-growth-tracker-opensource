@@ -1,9 +1,9 @@
 <view class="chart-wrap">
   <view class="tab-bar">
-    <view class="tab-item {{activeTab === 'weight' ? 'active' : ''}}" data-tab="weight" bindtap="switchTab">{{i18n.weight}}</view>
-    <view class="tab-item {{activeTab === 'length' ? 'active' : ''}}" data-tab="length" bindtap="switchTab">{{i18n.length}}</view>
-    <view class="tab-item {{activeTab === 'temperature' ? 'active' : ''}}" data-tab="temperature" bindtap="switchTab">{{i18n.temperature}}</view>
-    <view class="tab-item {{activeTab === 'humidity' ? 'active' : ''}}" data-tab="humidity" bindtap="switchTab">{{i18n.humidity}}</view>
+    <button class="tab-item {{activeTab === 'weight' ? 'active' : ''}}" aria-pressed="{{activeTab === 'weight'}}" data-tab="weight" bindtap="switchTab">{{i18n.weight}}</button>
+    <button class="tab-item {{activeTab === 'length' ? 'active' : ''}}" aria-pressed="{{activeTab === 'length'}}" data-tab="length" bindtap="switchTab">{{i18n.length}}</button>
+    <button class="tab-item {{activeTab === 'temperature' ? 'active' : ''}}" aria-pressed="{{activeTab === 'temperature'}}" data-tab="temperature" bindtap="switchTab">{{i18n.temperature}}</button>
+    <button class="tab-item {{activeTab === 'humidity' ? 'active' : ''}}" aria-pressed="{{activeTab === 'humidity'}}" data-tab="humidity" bindtap="switchTab">{{i18n.humidity}}</button>
   </view>
   <view class="canvas-container">
     <canvas type="2d" id="growthCanvas" class="chart-canvas"></canvas>

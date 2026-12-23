@@ -1,4 +1,11 @@
 export const EN_TRANSLATIONS = {
+  '批次': 'Batch',
+  '雄': 'Male',
+  '雌': 'Female',
+  '移除照片': 'Remove photo',
+  '照片预览': 'Photo preview',
+  '语音录入': 'Voice input',
+  '仅支持普通话，请按示例口述': 'Voice input supports Mandarin only. Try saying the following in Mandarin.',
   '语言': 'Language',
   '界面语言': 'Interface language',
   '跟随系统': 'Follow system',

@@ -23,30 +23,33 @@
     <view class="section-title">{{i18n.account}}</view>
     <view class="card form-card">
       <view class="auth-tabs">
-        <button class="auth-tab {{authMode === 'login' ? 'active' : ''}}" data-mode="login" bindtap="setAuthMode">{{i18n.login}}</button>
-        <button class="auth-tab {{authMode === 'register' ? 'active' : ''}}" data-mode="register" bindtap="setAuthMode">{{i18n.register}}</button>
+        <button class="auth-tab {{authMode === 'login' ? 'active' : ''}}" data-mode="login" bindtap="setAuthMode" disabled="{{saving}}">{{i18n.login}}</button>
+        <button class="auth-tab {{authMode === 'register' ? 'active' : ''}}" data-mode="register" bindtap="setAuthMode" disabled="{{saving}}">{{i18n.register}}</button>
       </view>
-      <input class="input" placeholder="{{i18n.username}}" value="{{authForm.username}}" data-key="username" bindinput="onAuthInput" />
-      <input class="input" password placeholder="{{i18n.password}}" value="{{authForm.password}}" data-key="password" bindinput="onAuthInput" />
-      <button class="primary-btn" bindtap="submitAuth">{{authMode === 'login' ? i18n.login : i18n.register}}</button>
+      <input placeholder-class="field-placeholder" disabled="{{saving}}" class="input" placeholder="{{i18n.username}}" value="{{authForm.username}}" data-key="username" bindinput="onAuthInput" />
+      <input placeholder-class="field-placeholder" disabled="{{saving}}" class="input" password placeholder="{{i18n.password}}" value="{{authForm.password}}" data-key="password" bindinput="onAuthInput" />
+      <button class="primary-btn" bindtap="submitAuth" disabled="{{saving}}" loading="{{saving}}">{{authMode === 'login' ? i18n.login : i18n.register}}</button>
     </view>
   </view>
 
   <block wx:else>
   <view class="account-row">
-    <button class="logout-btn" bindtap="logout">{{i18n.logout}}</button>
+    <button class="logout-btn" bindtap="logout" disabled="{{saving}}">{{i18n.logout}}</button>
   </view>
 
   <!-- 新增甲虫表单 -->
-  <view class="section-title">{{i18n.addBeetle}}</view>
-  <view class="card form-card">
-    <input class="input" placeholder="{{i18n.namePlaceholder}}" value="{{form.name}}" data-key="name" bindinput="onInput" />
-    <input class="input" placeholder="{{i18n.speciesPlaceholder}}" value="{{form.species}}" data-key="species" bindinput="onInput" />
-    <picker mode="date" value="{{form.hatchDate}}" bindchange="onDateChange">
+  <button class="primary-btn create-toggle" bindtap="toggleCreate" disabled="{{saving}}" aria-expanded="{{createOpen}}">
+    {{createOpen ? i18n.createCollapse : i18n.addBeetle}}
+  </button>
+  <view wx:if="{{createOpen}}" class="card form-card">
+    <input placeholder-class="field-placeholder" disabled="{{saving}}" class="input" placeholder="{{i18n.namePlaceholder}}" value="{{form.name}}" data-key="name" bindinput="onInput" />
+    <input placeholder-class="field-placeholder" disabled="{{saving}}" class="input" placeholder="{{i18n.speciesPlaceholder}}" value="{{form.species}}" data-key="species" bindinput="onInput" />
+    <picker disabled="{{saving}}" mode="date" value="{{form.hatchDate}}" bindchange="onDateChange">
       <view class="picker {{form.hatchDate ? '' : 'picker-placeholder'}}">{{form.hatchDate || '🗓️ ' + i18n.hatchPurchaseDate}}</view>
     </picker>
-    <textarea class="textarea" placeholder="{{i18n.notesPlaceholder}}" value="{{form.notes}}" data-key="notes" bindinput="onInput" />
-    <button class="primary-btn" bindtap="createBeetle">{{i18n.saveBeetle}}</button>
+    <button wx:if="{{form.hatchDate}}" class="small-btn date-clear" bindtap="clearDate" disabled="{{saving}}">{{i18n.clearDate}}</button>
+    <textarea placeholder-class="field-placeholder" disabled="{{saving}}" class="textarea" placeholder="{{i18n.notesPlaceholder}}" value="{{form.notes}}" data-key="notes" bindinput="onInput" />
+    <button class="primary-btn" bindtap="createBeetle" disabled="{{saving}}" loading="{{saving}}">{{i18n.saveBeetle}}</button>
   </view>
 
   <!-- 甲虫列表 -->

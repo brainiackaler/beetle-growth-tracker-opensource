@@ -118,7 +118,7 @@ const buildFemaleRows = (beetles, productions) => {
     });
 };
 
-export default function BreedingOverview({ showToast, onGoHome, onSelectBeetle }) {
+export default function BreedingOverview({ showToast, onSelectBeetle }) {
   const [beetles, setBeetles] = useState([]);
   const [productions, setProductions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -213,7 +213,7 @@ export default function BreedingOverview({ showToast, onGoHome, onSelectBeetle }
     <div className="breeding-overview" style={{ animation: 'fadeIn 0.3s' }}>
       <div className="breeding-page-header">
         <div>
-          <button className="btn-back" onClick={onGoHome}>{tr("← 返回首页")}</button>
+
           <div className="breeding-title-block">
             <span className="breeding-title-icon" aria-hidden="true">🎀</span>
             <div>
@@ -228,57 +228,59 @@ export default function BreedingOverview({ showToast, onGoHome, onSelectBeetle }
         </button>
       </div>
 
-      <section className="breeding-hero card" aria-label={tr("繁殖汇总")}>
-        <div className="breeding-hero-head">
-          <div>
-            <span className="breeding-hero-kicker">{tr("全盘生产表现")}</span>
-            <h3>{summary.recordedFemales} {tr("只母虫已建立繁殖档案")}</h3>
+      {summary.productionCount > 0 && (
+        <section className="breeding-hero card" aria-label={tr("繁殖汇总")}>
+          <div className="breeding-hero-head">
+            <div>
+              <span className="breeding-hero-kicker">{tr("全盘生产表现")}</span>
+              <h3>{summary.recordedFemales} {tr("只母虫已建立繁殖档案")}</h3>
+            </div>
+            <span className={`breeding-follow-up ${summary.followUpCount > 0 ? 'has-items' : ''}`}>
+              {summary.followUpCount > 0
+                ? tr('{count} 只待跟进', { count: summary.followUpCount })
+                : tr("当前记录已跟进")}
+            </span>
           </div>
-          <span className={`breeding-follow-up ${summary.followUpCount > 0 ? 'has-items' : ''}`}>
-            {summary.followUpCount > 0
-              ? tr('{count} 只待跟进', { count: summary.followUpCount })
-              : tr("当前记录已跟进")}
-          </span>
-        </div>
 
-        <div className="breeding-summary-grid">
-          <div className="breeding-summary-item">
-            <span>{tr("母虫总数")}</span>
-            <strong>{summary.femaleCount}<small> {tr("只")}</small></strong>
+          <div className="breeding-summary-grid">
+            <div className="breeding-summary-item">
+              <span>{tr("母虫总数")}</span>
+              <strong>{summary.femaleCount}<small> {tr("只")}</small></strong>
+            </div>
+            <div className="breeding-summary-item">
+              <span>{tr("生产次数")}</span>
+              <strong>{summary.productionCount}<small> {tr("次")}</small></strong>
+            </div>
+            <div className="breeding-summary-item">
+              <span>{tr("总产卵")}</span>
+              <strong>{summary.eggCount}<small> {tr("枚")}</small></strong>
+            </div>
+            <div className="breeding-summary-item">
+              <span>{tr("预计孵化")}</span>
+              <strong>{summary.expectedHatchCount}<small> {tr("只")}</small></strong>
+            </div>
+            <div className="breeding-summary-item breeding-summary-highlight">
+              <span>{tr("实际孵化")}</span>
+              <strong>{summary.hatchCount}<small> {tr("只")}</small></strong>
+            </div>
+            <div
+              className="breeding-summary-item breeding-summary-rate"
+              title={tr("实际孵化总数 ÷ 累计产卵总数")}
+            >
+              <span>{tr("累计孵化率")}</span>
+              <strong>{summary.hatchRate}</strong>
+              <small className="breeding-rate-formula">
+                {summary.eggCount > 0
+                  ? tr('{hatched} ÷ {eggs} 枚累计产卵', {
+                      hatched: summary.hatchCount,
+                      eggs: summary.eggCount
+                    })
+                  : tr("暂无累计产卵数")}
+              </small>
+            </div>
           </div>
-          <div className="breeding-summary-item">
-            <span>{tr("生产次数")}</span>
-            <strong>{summary.productionCount}<small> {tr("次")}</small></strong>
-          </div>
-          <div className="breeding-summary-item">
-            <span>{tr("总产卵")}</span>
-            <strong>{summary.eggCount}<small> {tr("枚")}</small></strong>
-          </div>
-          <div className="breeding-summary-item">
-            <span>{tr("预计孵化")}</span>
-            <strong>{summary.expectedHatchCount}<small> {tr("只")}</small></strong>
-          </div>
-          <div className="breeding-summary-item breeding-summary-highlight">
-            <span>{tr("实际孵化")}</span>
-            <strong>{summary.hatchCount}<small> {tr("只")}</small></strong>
-          </div>
-          <div
-            className="breeding-summary-item breeding-summary-rate"
-            title={tr("实际孵化总数 ÷ 累计产卵总数")}
-          >
-            <span>{tr("累计孵化率")}</span>
-            <strong>{summary.hatchRate}</strong>
-            <small className="breeding-rate-formula">
-              {summary.eggCount > 0
-                ? tr('{hatched} ÷ {eggs} 枚累计产卵', {
-                    hatched: summary.hatchCount,
-                    eggs: summary.eggCount
-                  })
-                : tr("暂无累计产卵数")}
-            </small>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section className="breeding-filters card" aria-label={tr("筛选繁殖记录")}>
         <label className="breeding-search-field">
