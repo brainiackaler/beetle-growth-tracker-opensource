@@ -5,6 +5,8 @@ export const LANGUAGE_STORAGE_KEY = 'beetle_language';
 export const LANGUAGE_MODES = ['system', 'zh-CN', 'zh-TW', 'en'];
 
 const TRADITIONAL_PHRASES = {
+  '甲虫手记 · 饲育、繁殖与成长记录': '甲蟲手記 · 飼育、繁殖與成長紀錄',
+  '甲虫手记': '甲蟲手記',
   '界面语言': '介面語言',
   '当前语言': '目前語言',
   '只母虫已建立繁殖档案': '隻母蟲已建立繁殖檔案',

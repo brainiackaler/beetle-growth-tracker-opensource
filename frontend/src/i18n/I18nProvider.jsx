@@ -30,14 +30,14 @@ export default function I18nProvider({ children }) {
   useEffect(() => {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, mode);
     document.documentElement.lang = language;
-    document.title = translate('甲虫成长记录 - 追踪与记录甲虫成长曲线');
+    document.title = translate('甲虫手记 · 饲育、繁殖与成长记录');
     document.querySelector('meta[name="description"]')?.setAttribute(
       'content',
-      translate('甲虫成长记录网页版是一个本地运行的甲虫饲养数据记录工具，支持记录体重、体长、温度和湿度，生成可视化的成长图表，并支持多照片上传保存。数据全部安全储存在本地嵌入式数据库中。')
+      translate('可自托管的甲虫饲养数据记录工具，支持记录体重、体长、温度和湿度，生成可视化成长图表并保存多张照片。数据默认存储在自主管理的数据库中。')
     );
     document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute(
       'content',
-      translate('甲虫成长记录')
+      translate('甲虫手记')
     );
   }, [language, mode]);
 
