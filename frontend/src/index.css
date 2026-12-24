@@ -1,5 +1,5 @@
 /* ========================================
-   甲虫成长记录 — Glassmorphism Web 主题
+   甲虫手记 — Glassmorphism Web 主题
    ======================================== */
 
 :root {
@@ -127,9 +127,10 @@ body {
 .brand-title {
   font-size: 20px;
   font-weight: 800;
-  letter-spacing: 1px;
-  background: linear-gradient(120deg, #ffffff, #7ce6b2);
+  letter-spacing: 0.03em;
+  background: linear-gradient(120deg, var(--text-primary), var(--accent-color));
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
@@ -1573,7 +1574,6 @@ body::before {
 }
 
 .card { border-radius: var(--radius-xl); padding: 22px; }
-.brand-title { background: linear-gradient(120deg, var(--text-primary), var(--accent-color)); -webkit-background-clip: text; }
 .status-indicator, .detail-tag, .stage-tag { background: var(--glass-soft) !important; border-color: var(--glass-line) !important; }
 .section-title::before { width: 5px; border-radius: 99px; background: linear-gradient(180deg, var(--accent-color), #42a5f5); box-shadow: 0 0 14px var(--accent-glow); }
 
@@ -1657,7 +1657,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--accent-color);
   #root { padding: max(12px, env(safe-area-inset-top)) 10px max(28px, env(safe-area-inset-bottom)); }
   .app-header { flex-direction: row; align-items: center; gap: 10px; text-align: left; margin-bottom: 18px; padding: 12px 14px; border-radius: 20px; }
   .brand { justify-content: flex-start; min-width: 0; }
-  .brand-title { font-size: 17px; white-space: nowrap; }
+  .brand-title { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .brand-icon { font-size: 24px; }
   .status-indicator { padding: 6px 9px; font-size: 11px; white-space: nowrap; }
   .card { padding: 17px; border-radius: 24px; }

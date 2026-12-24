@@ -32,7 +32,7 @@ import { translate as tr, translateValue as tv, useI18n } from './i18n';
 
 
 
-const beetleLogo = "/beetle_logo.png";
+const beetleLogo = "/branding/v2/beetle-icon-192.png";
 
 
 
@@ -4079,14 +4079,9 @@ export default function App() {
           </div>
 
           <div className="login-brand">
-
-            <img src={beetleLogo} alt="Logo" style={{ width: '80px', height: '80px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 8px 24px rgba(0,0,0,0.4)', marginBottom: '12px' }} />
-
-            <h2 className="brand-title" style={{ fontSize: '20px' }}>{tr("甲虫成长记录")}</h2>
-
+            <img src={beetleLogo} alt="" crossOrigin="anonymous" width="80" height="80" />
+            <h2 className="brand-title">{tr("甲虫手记")}</h2>
           </div>
-
-
 
           <div className="login-body">
           <LoginRegister onLoginSuccess={handleLoginSuccess} />

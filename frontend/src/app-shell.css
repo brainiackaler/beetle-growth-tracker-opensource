@@ -22,9 +22,9 @@
 }
 
 .shell-brand img {
+  display: block;
+  object-fit: contain;
   flex-shrink: 0;
-  border-radius: 9px;
-  border: 1px solid var(--glass-border);
 }
 
 .shell-brand .brand-title { white-space: normal; line-height: 1.25; }

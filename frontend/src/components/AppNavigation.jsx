@@ -53,8 +53,8 @@ export default function AppNavigation({
       <header className="app-header" data-glass-overlay="">
         <h1 className="shell-brand-heading">
           <span className="brand shell-brand">
-            <img src={logo} alt="" width="32" height="32" />
-            <span className="brand-title">{tr('甲虫成长记录')}</span>
+            <img src={logo} alt="" width="32" height="32" crossOrigin="anonymous" />
+            <span className="brand-title">{tr('甲虫手记')}</span>
           </span>
         </h1>
         <div className="shell-header-tools">

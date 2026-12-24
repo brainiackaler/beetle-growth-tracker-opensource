@@ -185,7 +185,12 @@
 }
 .login-overlay .language-switcher { justify-content: flex-end; flex-wrap: wrap; max-width: 100%; }
 .login-brand { text-align: center; }
-.login-brand .brand-title { margin: 0; }
+.login-brand .brand-title { margin: 0; font-size: 21px; }
+.login-brand img {
+  display: block;
+  margin: 0 auto 12px;
+  object-fit: contain;
+}
 .login-body { width: min(100%, 416px); }
 .login-form-wrap { display: flex; justify-content: center; }
 .login-body .card { margin: 0; }
