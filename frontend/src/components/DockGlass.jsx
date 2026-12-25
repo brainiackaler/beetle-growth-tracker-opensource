@@ -12,8 +12,8 @@ const navigation = {
   },
   saturation: 1.08, clearBlur: 0.35, clearBlurEdge: 1,
   rim: 0.25, rimWidth: 0.5, reflection: 0.22, inner: 0.14, fresnel: 0.22,
-  caustic: 0.15, mirror: 0, shadow: 0,
-  dark: { tintColor: '#111113', tint: 0.7 },
+  caustic: 0.16, mirror: 0, shadow: 0,
+  dark: { tintColor: '#0c1c1a', tint: 0.72 },
 };
 
 const clear = {
@@ -21,19 +21,19 @@ const clear = {
     rimOnly: true, refThickness: 7, refDistance: 0.006, refDispersion: 1.35,
     darkEdgeFactor: 10, darkEdgeWidth: 0.5, glareFactor: 17,
   },
-  rim: 0.34, rimWidth: 0.62, inner: 0.2, fresnel: 0.36, caustic: 0.25,
-  borderColor: '#0f1714',
-  borderAlpha: 0.07,
+  rim: 0.36, rimWidth: 0.62, inner: 0.22, fresnel: 0.36, caustic: 0.26,
+  borderColor: '#0e241e',
+  borderAlpha: 0.08,
   borderWidth: 0.5,
   refraction: 0.9,
   dispersion: 0.09,
   mirror: 0,
-  reflection: 0.36,
+  reflection: 0.38,
   dark: {
-    tint: 0.62,
-    tintColor: '#333336',
-    borderColor: '#ffffff',
-    borderAlpha: 0.09,
+    tint: 0.64,
+    tintColor: '#1b312e',
+    borderColor: '#e8f5ef',
+    borderAlpha: 0.11,
   },
 };
 

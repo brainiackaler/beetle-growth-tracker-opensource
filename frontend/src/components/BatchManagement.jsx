@@ -72,6 +72,50 @@ const getCostBeetleSummary = (cost) => {
   return [cost.beetleName, tv(cost.beetleSpecies), tv(cost.beetleGender)].filter(Boolean).join(' ');
 };
 
+const BatchGlyph = ({ unassigned = false, size = 20 }) => (
+  <svg
+    className="batch-glyph"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.75"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    {unassigned ? (
+      <>
+        <path d="M3.5 7.5a2 2 0 0 1 2-2h4.2l2 2.2H18.5a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
+        <path d="M8 13.5h8" />
+      </>
+    ) : (
+      <>
+        <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+        <path d="M3.5 9.5h17" />
+        <path d="M9.5 13.5h5" />
+      </>
+    )}
+  </svg>
+);
+
+const EditGlyph = () => (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+  </svg>
+);
+
+const TrashGlyph = () => (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3 6h18" />
+    <path d="M8 6V4h8v2" />
+    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+    <path d="M10 11v6M14 11v6" />
+  </svg>
+);
+
 export default function BatchManagement({ showToast, setConfirmModal, currentBatch, setCurrentBatch, onSelectBeetle, onAddBeetle, onNavigateToCosts, onEditCost }) {
   const [batches, setBatches] = useState([]);
   const [batchDetails, setBatchDetails] = useState(null);
@@ -332,21 +376,7 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
   };
 
   const renderSelectBox = (checked) => (
-    <span style={{
-      width: '26px',
-      height: '26px',
-      borderRadius: '7px',
-      border: checked ? '2px solid rgba(118, 236, 151, 0.9)' : '2px solid rgba(255,255,255,0.45)',
-      background: checked ? 'linear-gradient(135deg, rgba(93,189,138,0.95), rgba(61,159,108,0.95))' : 'rgba(255,255,255,0.08)',
-      boxShadow: checked ? '0 0 0 3px rgba(93,189,138,0.14)' : 'inset 0 1px 0 rgba(255,255,255,0.08)',
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      color: '#fff',
-      fontSize: '17px',
-      fontWeight: '900',
-      flexShrink: 0
-    }}>
+    <span className={`batch-select-box${checked ? ' is-checked' : ''}`} aria-hidden="true">
       {checked ? '✓' : ''}
     </span>
   );
@@ -467,40 +497,42 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
       <div className="card batch-detail">
         <div className="batch-top">
           <div>
-            <button className="btn-ghost" onClick={() => setCurrentBatch(null)} style={{ padding: '6px 12px', fontSize: '14px', background: 'rgba(255,255,255,0.05)', borderRadius: '8px' }}>
+            <button type="button" className="btn btn-ghost btn-small" onClick={() => setCurrentBatch(null)}>
               {tr("← 返回全盘")}
             </button>
           </div>
 
           <div className="batch-heading">
             {isRenaming ? (
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <input className="input" value={newName} onChange={e => setNewName(e.target.value)} placeholder={tr("新批次名")} style={{ padding: '6px 12px', fontSize: '16px', width: '200px' }} />
+              <div className="batch-inline-form">
+                <input className="input batch-inline-input" value={newName} onChange={e => setNewName(e.target.value)} placeholder={tr("新批次名")} />
                 <ActionButton className="btn btn-primary btn-small" onClick={handleRename}>{tr("保存")}</ActionButton>
-                <button className="btn btn-ghost btn-small" onClick={() => setIsRenaming(false)}>{tr("取消")}</button>
+                <button type="button" className="btn btn-ghost btn-small" onClick={() => setIsRenaming(false)}>{tr("取消")}</button>
               </div>
             ) : (
               <h2 className="batch-title">
-                <span style={{ fontSize: '28px' }}>{currentBatch === '无批次' ? '📁' : '📦'}</span>
-                <span style={{ color: 'var(--text-primary)' }}>{tv(currentBatch)}</span>
+                <span className="batch-title-icon"><BatchGlyph unassigned={currentBatch === '无批次'} size={22} /></span>
+                <span>{tv(currentBatch)}</span>
               </h2>
             )}
 
             {currentBatch !== '无批次' && !isRenaming && (
               <div className="batch-tools">
                 <button
+                  type="button"
+                  className="batch-tool-icon"
                   onClick={() => { setIsRenaming(true); setNewName(currentBatch); }}
-                  style={{ background: 'transparent', border: 'none', color: 'var(--info-ink)', cursor: 'pointer', padding: '8px', fontSize: '18px' }}
                   title={tr("修改名称")} aria-label={tr("修改名称")}
                 >
-                  ✏️
+                  <EditGlyph />
                 </button>
                 <button
+                  type="button"
+                  className="batch-tool-icon batch-tool-danger"
                   onClick={handleDelete}
-                  style={{ background: 'transparent', border: 'none', color: 'var(--cost-expense)', cursor: 'pointer', padding: '8px', fontSize: '18px' }}
                   title={tr("解散批次")} aria-label={tr("解散批次")}
                 >
-                  🗑️
+                  <TrashGlyph />
                 </button>
               </div>
             )}
@@ -508,18 +540,18 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
         </div>
 
         {/* 批次内盈亏看板 */}
-        <div className="batch-metrics" style={{ gap: '12px', background: 'rgba(255,255,255,0.03)', padding: '16px', borderRadius: '12px', marginBottom: '24px', border: '1px solid rgba(255,255,255,0.05)' }}>
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '4px' }}>{tr("总支出")}</div>
-            <div style={{ fontSize: '18px', color: 'var(--cost-expense)', fontWeight: 'bold' }}>¥{currentSummary.totalExpense?.toFixed(2) || '0.00'}</div>
+        <div className="batch-metrics batch-detail-metrics">
+          <div className="batch-metric-cell">
+            <div className="batch-metric-label">{tr("总支出")}</div>
+            <div className="batch-metric-value is-expense">¥{currentSummary.totalExpense?.toFixed(2) || '0.00'}</div>
           </div>
-          <div style={{ textAlign: 'center', borderLeft: '1px solid rgba(255,255,255,0.1)', borderRight: '1px solid rgba(255,255,255,0.1)' }}>
-            <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '4px' }}>{tr("总收入")}</div>
-            <div style={{ fontSize: '18px', color: 'var(--cost-income)', fontWeight: 'bold' }}>¥{currentSummary.totalIncome?.toFixed(2) || '0.00'}</div>
+          <div className="batch-metric-cell batch-metric-divider">
+            <div className="batch-metric-label">{tr("总收入")}</div>
+            <div className="batch-metric-value is-income">¥{currentSummary.totalIncome?.toFixed(2) || '0.00'}</div>
           </div>
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '4px' }}>{tr("净利润")}</div>
-            <div style={{ fontSize: '18px', color: profit > 0 ? 'var(--cost-income)' : profit < 0 ? 'var(--cost-expense)' : 'var(--text-primary)', fontWeight: 'bold' }}>
+          <div className="batch-metric-cell">
+            <div className="batch-metric-label">{tr("净利润")}</div>
+            <div className={`batch-metric-value ${profit > 0 ? 'is-income' : profit < 0 ? 'is-expense' : ''}`}>
               {profit > 0 ? '+' : profit < 0 ? '-' : ''}¥{Math.abs(profit).toFixed(2)}
             </div>
           </div>
@@ -528,75 +560,67 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
         {loading ? (
           <LoadingSkeleton label={tr("加载中...")} />
         ) : detailsError ? (
-          <div role="alert" style={{ textAlign: 'center', padding: '28px 20px', marginBottom: '16px', color: 'var(--text-secondary)', background: 'rgba(255,107,107,0.08)', border: '1px solid rgba(255,107,107,0.3)', borderRadius: '12px' }}>
-            <div style={{ color: 'var(--cost-expense)', fontWeight: '700', marginBottom: '8px' }}>{tr("批次详情暂时加载失败")}</div>
-            <div style={{ fontSize: '13px', marginBottom: '16px' }}>{tr("请求失败不代表数据为空，请勿重复保存或删除记录。")}</div>
-            <button type="button" className="btn-ghost" onClick={loadDetails} style={{ padding: '8px 18px' }}>
+          <div role="alert" className="batch-error-banner">
+            <div className="batch-error-title">{tr("批次详情暂时加载失败")}</div>
+            <div className="batch-error-desc">{tr("请求失败不代表数据为空，请勿重复保存或删除记录。")}</div>
+            <button type="button" className="btn btn-ghost btn-small" onClick={loadDetails}>
               {tr("重新加载")}
             </button>
           </div>
         ) : batchDetails ? (
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '8px' }}>
-              <h3 style={{ fontSize: '16px', margin: 0 }}>{tr("🐛 甲虫 (")}{sortedBatchBeetles.length})</h3>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            <div className="batch-section-head">
+              <h3>{tr("🐛 甲虫 (")}{sortedBatchBeetles.length})</h3>
+              <div className="batch-section-tools">
                 {beetleSelectMode && (
                   <>
-                    <span style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>{tr("已选")} {selectedBatchBeetleIds.length} {tr("只")}</span>
-                    <select className="input" value={beetleMoveTarget} onChange={e => setBeetleMoveTarget(e.target.value)} style={{ width: '130px', margin: 0, padding: '5px 8px', fontSize: '12px' }}>
+                    <span className="batch-selection-count">{tr("已选")} {selectedBatchBeetleIds.length} {tr("只")}</span>
+                    <select className="input batch-move-select" value={beetleMoveTarget} onChange={e => setBeetleMoveTarget(e.target.value)}>
                       <option value="">{tr("目标批次")}</option>
                       {batchOptions.map(name => <option key={name} value={name}>{tv(name)}</option>)}
                     </select>
-                    <button className="btn-ghost" onClick={handleMoveSelectedBeetles} disabled={movingBeetles} style={{ padding: '4px 10px', fontSize: '12px', borderRadius: '16px', background: 'rgba(93,189,138,0.18)' }}>
+                    <button type="button" className="btn btn-ghost btn-small batch-chip-accent" onClick={handleMoveSelectedBeetles} disabled={movingBeetles}>
                       {movingBeetles ? tr("分配中...") : tr("批量分配")}
                     </button>
-                    <button className="btn-ghost" onClick={handleDeleteSelectedBeetles} disabled={deletingBeetles} style={{ padding: '4px 10px', fontSize: '12px', borderRadius: '16px', background: 'rgba(255,107,107,0.16)', color: 'var(--cost-expense)' }}>
+                    <button type="button" className="btn btn-ghost btn-small batch-chip-danger" onClick={handleDeleteSelectedBeetles} disabled={deletingBeetles}>
                       <PendingLabel pending={deletingBeetles} label={tr("删除中...")}>{tr("批量删除")}</PendingLabel>
                     </button>
                   </>
                 )}
-                <button className="btn-ghost" onClick={toggleBeetleSelectMode} style={{ padding: '4px 12px', fontSize: '13px', borderRadius: '16px', background: beetleSelectMode ? 'rgba(93,189,138,0.18)' : 'rgba(255,255,255,0.1)' }}>
+                <button type="button" className={`btn btn-ghost btn-small${beetleSelectMode ? ' batch-chip-accent' : ''}`} onClick={toggleBeetleSelectMode}>
                   {beetleSelectMode ? tr("完成") : tr("编辑")}
                 </button>
                 {currentBatch !== '无批次' ? (
-                  <button
-                    className="btn-ghost"
-                    onClick={openImportModal}
-                    style={{ padding: '4px 12px', fontSize: '13px', borderRadius: '16px', background: 'rgba(255,255,255,0.1)' }}
-                  >
+                  <button type="button" className="btn btn-ghost btn-small" onClick={openImportModal}>
                     {tr("➕ 添加/导入甲虫")}
                   </button>
                 ) : (
-                  <button
-                    className="btn-ghost"
-                    onClick={() => onAddBeetle('')}
-                    style={{ padding: '4px 12px', fontSize: '13px', borderRadius: '16px', background: 'rgba(255,255,255,0.1)' }}
-                  >
+                  <button type="button" className="btn btn-ghost btn-small" onClick={() => onAddBeetle('')}>
                     {tr("➕ 添加甲虫")}
                   </button>
                 )}
               </div>
             </div>
-            <div className="specimen-grid" style={{ marginBottom: '24px' }}>
+            <div className="specimen-grid batch-specimen-list">
               {sortedBatchBeetles.map(b => {
                 const selected = selectedBatchBeetleIds.includes(b.id);
                 return (
-                <div key={b.id} {...cardButton} onClick={() => beetleSelectMode ? toggleBatchBeetleSelection(b.id) : onSelectBeetle(b)} aria-pressed={beetleSelectMode ? selected : undefined} className="list-card" style={{ background: selected ? 'rgba(93,189,138,0.14)' : 'rgba(255,255,255,0.05)', padding: '12px', borderRadius: '8px', fontSize: '13px', cursor: 'pointer', transition: 'all 0.2s', border: selected ? '1px solid rgba(93,189,138,0.6)' : '1px solid rgba(255,255,255,0.05)', boxShadow: selected ? '0 0 0 2px rgba(93,189,138,0.12)' : 'none' }}>
+                <div key={b.id} {...cardButton} onClick={() => beetleSelectMode ? toggleBatchBeetleSelection(b.id) : onSelectBeetle(b)} aria-pressed={beetleSelectMode ? selected : undefined} className={`list-card specimen-card${selected ? ' is-selected' : ''}`}>
                   {beetleSelectMode && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px', color: selected ? 'var(--cost-income)' : 'var(--text-secondary)', fontSize: '12px', fontWeight: '700' }}>
+                    <div className={`specimen-select-row${selected ? ' is-selected' : ''}`}>
                       {renderSelectBox(selected)}
                       {tr("选择")}
                     </div>
                   )}
-                  <div style={{ fontWeight: 'bold', marginBottom: '4px' }}>{b.name || tr("未命名")}</div>
-                  <div style={{ color: 'var(--text-secondary)' }}>
+                  <div className="specimen-card-name">{b.name || tr("未命名")}</div>
+                  <div className="specimen-card-meta">
                     {tv(b.species)}
                     {b.subspecies ? ` (${tv(b.subspecies)})` : ''}
                     {b.bloodline ? ` [${tv(b.bloodline)}]` : ''}
                     {b.beetleType ? ` - ${tv(b.beetleType)}` : ''}
                     {b.gender && b.gender !== '未辨识' ? ` - ${tv(b.gender)}` : ''}
                   </div>
-                  <div style={{ color: 'var(--text-secondary)', fontSize: '11px', marginTop: '4px' }}>
+                  <div className="specimen-card-date">
                     {tr("入棚:")} {b.hatchDate || b.emergenceDate || tr("未知")}
                   </div>
                   {b.notes && (
@@ -605,9 +629,9 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
                     </div>
                   )}
                   {b.imageUrls && (
-                    <div style={{ marginTop: '8px', display: 'flex', gap: '4px' }}>
+                    <div className="specimen-thumbs">
                       {b.imageUrls.split(',').filter(u => u).slice(0,3).map((url, i) => (
-                        <img key={i} src={url.startsWith('http') ? url : api.getApiBase() + url} style={{ width: '30px', height: '30px', objectFit: 'cover', borderRadius: '4px' }} alt="thumb" />
+                        <img key={i} src={url.startsWith('http') ? url : api.getApiBase() + url} alt="thumb" />
                       ))}
                     </div>
                   )}
@@ -615,100 +639,84 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
                 );
               })}
               {sortedBatchBeetles.length === 0 && (
-                <div style={{ color: 'var(--text-muted)' }}>{tr("暂无甲虫记录")}</div>
+                <div className="batch-inline-empty">{tr("暂无甲虫记录")}</div>
               )}
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '8px' }}>
-              <h3 style={{ fontSize: '16px', margin: 0 }}>{tr("💰 账单明细 (")}{sortedBatchCosts.length})</h3>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            <div className="batch-section-head">
+              <h3>{tr("💰 账单明细 (")}{sortedBatchCosts.length})</h3>
+              <div className="batch-section-tools">
                 {costSelectMode && (
                   <>
-                    <span style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>{tr("已选")} {selectedBatchCostIds.length} {tr("笔")}</span>
-                    <select className="input" value={costMoveTarget} onChange={e => setCostMoveTarget(e.target.value)} style={{ width: '130px', margin: 0, padding: '5px 8px', fontSize: '12px' }}>
+                    <span className="batch-selection-count">{tr("已选")} {selectedBatchCostIds.length} {tr("笔")}</span>
+                    <select className="input batch-move-select" value={costMoveTarget} onChange={e => setCostMoveTarget(e.target.value)}>
                       <option value="">{tr("目标批次")}</option>
                       {batchOptions.map(name => <option key={name} value={name}>{tv(name)}</option>)}
                     </select>
-                    <button className="btn-ghost" onClick={handleMoveSelectedCosts} disabled={movingCosts} style={{ padding: '4px 10px', fontSize: '12px', borderRadius: '16px', background: 'rgba(93,189,138,0.18)' }}>
+                    <button type="button" className="btn btn-ghost btn-small batch-chip-accent" onClick={handleMoveSelectedCosts} disabled={movingCosts}>
                       {movingCosts ? tr("分配中...") : tr("批量分配")}
                     </button>
-                    <button className="btn-ghost" onClick={handleDeleteSelectedCosts} disabled={deletingCosts} style={{ padding: '4px 10px', fontSize: '12px', borderRadius: '16px', background: 'rgba(255,107,107,0.16)', color: 'var(--cost-expense)' }}>
+                    <button type="button" className="btn btn-ghost btn-small batch-chip-danger" onClick={handleDeleteSelectedCosts} disabled={deletingCosts}>
                       <PendingLabel pending={deletingCosts} label={tr("删除中...")}>{tr("批量删除")}</PendingLabel>
                     </button>
                   </>
                 )}
-                <button className="btn-ghost" onClick={toggleCostSelectMode} style={{ padding: '4px 12px', fontSize: '13px', borderRadius: '16px', background: costSelectMode ? 'rgba(93,189,138,0.18)' : 'rgba(255,255,255,0.1)' }}>
+                <button type="button" className={`btn btn-ghost btn-small${costSelectMode ? ' batch-chip-accent' : ''}`} onClick={toggleCostSelectMode}>
                   {costSelectMode ? tr("完成") : tr("编辑")}
                 </button>
                 {currentBatch !== '无批次' ? (
-                  <button
-                    className="btn-ghost"
-                    onClick={openImportCostModal}
-                    style={{ padding: '4px 12px', fontSize: '13px', borderRadius: '16px', background: 'rgba(255,255,255,0.1)' }}
-                  >
+                  <button type="button" className="btn btn-ghost btn-small" onClick={openImportCostModal}>
                     {tr("➕ 添加/导入账单")}
                   </button>
                 ) : (
-                  <button
-                    className="btn-ghost"
-                    onClick={() => onNavigateToCosts('add')}
-                    style={{ padding: '4px 12px', fontSize: '13px', borderRadius: '16px', background: 'rgba(255,255,255,0.1)' }}
-                  >
+                  <button type="button" className="btn btn-ghost btn-small" onClick={() => onNavigateToCosts('add')}>
                     {tr("➕ 添加账单")}
                   </button>
                 )}
               </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div className="batch-cost-list">
               {sortedBatchCosts.map(c => {
                 const beetleSummary = getCostBeetleSummary(c);
                 const selected = selectedBatchCostIds.includes(c.id);
                 return (
                   <div
-                    key={c.id} className="batch-cost"
+                    key={c.id} className={`batch-cost${selected ? ' is-selected' : ''}${costSelectMode ? ' has-select' : ''}`}
                     {...cardButton} onClick={() => costSelectMode ? toggleBatchCostSelection(c.id) : onEditCost?.(c.id)} aria-pressed={costSelectMode ? selected : undefined}
-                    style={{ display: 'grid', gridTemplateColumns: costSelectMode ? '36px minmax(0, 1fr) auto' : 'minmax(0, 1fr) auto', alignItems: 'center', gap: '12px', background: selected ? 'rgba(93,189,138,0.14)' : 'rgba(255,255,255,0.03)', padding: '12px', borderRadius: '8px', fontSize: '13px', cursor: 'pointer', transition: 'all 0.2s', border: selected ? '1px solid rgba(93,189,138,0.6)' : '1px solid transparent', boxShadow: selected ? '0 0 0 2px rgba(93,189,138,0.12)' : 'none' }}
                     title={costSelectMode ? tr("点击选择此账单") : tr("点击编辑此账单")}
                   >
                     {costSelectMode && renderSelectBox(selected)}
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                        <span style={{
-                          background: c.type === 'INCOME' ? 'rgba(81,207,102,0.2)' : 'rgba(255,107,107,0.2)',
-                          color: c.type === 'INCOME' ? 'var(--cost-income)' : 'var(--cost-expense)',
-                          padding: '2px 6px',
-                          borderRadius: '4px',
-                          fontSize: '11px',
-                          fontWeight: 'bold'
-                        }}>
+                    <div className="batch-cost-body">
+                      <div className="batch-cost-title-row">
+                        <span className={`batch-type-pill ${c.type === 'INCOME' ? 'is-income' : 'is-expense'}`}>
                           {c.type === 'INCOME' ? tr("收入") : tr("支出")}
                         </span>
-                        <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                        <span className="batch-cost-desc">
                           {tr(getCostCategoryLabel(c.category))}
                           {c.description ? ` - ${c.description}` : ''}
                         </span>
                       </div>
                       {beetleSummary && (
-                        <div style={{ color: 'var(--text-secondary)', fontSize: '12px', marginBottom: '4px' }}>
+                        <div className="batch-cost-beetles">
                           {beetleSummary}
                         </div>
                       )}
-                      <div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>{c.recordDate}</div>
+                      <div className="batch-cost-date">{c.recordDate}</div>
                     </div>
-                    <div style={{ fontWeight: 'bold', fontSize: '14px', alignSelf: 'center', color: c.type === 'INCOME' ? 'var(--cost-income)' : 'var(--cost-expense)', whiteSpace: 'nowrap', textAlign: 'right' }}>
+                    <div className={`batch-cost-amount ${c.type === 'INCOME' ? 'is-income' : 'is-expense'}`}>
                       {c.type === 'INCOME' ? '+' : '-'}¥{c.amount?.toFixed(2)}
                     </div>
                   </div>
                 );
               })}
               {sortedBatchCosts.length === 0 && (
-                <div style={{ color: 'var(--text-muted)' }}>{tr("暂无账单记录")}</div>
+                <div className="batch-inline-empty">{tr("暂无账单记录")}</div>
               )}
             </div>
           </div>
         ) : (
-          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>{tr("准备加载批次详情...")}</div>
+          <div className="batch-inline-empty">{tr("准备加载批次详情...")}</div>
         )}
 
         {showImportModal && (
@@ -724,10 +732,10 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
 
               <div style={{ maxHeight: '300px', overflowY: 'auto', marginBottom: '20px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {unassignedBeetles.length === 0 ? (
-                  <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '20px', background: 'rgba(255,255,255,0.03)', borderRadius: '8px' }}>{tr("当前没有无批次的散客甲虫")}</div>
+                  <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '20px', background: 'var(--glass-soft)', border: '1px solid var(--glass-line)', borderRadius: '12px' }}>{tr("当前没有无批次的散客甲虫")}</div>
                 ) : (
                   unassignedBeetles.map(b => (
-                    <label key={b.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '8px', cursor: 'pointer', border: selectedImportIds.includes(b.id) ? '1px solid var(--accent-color)' : '1px solid transparent' }}>
+                    <label key={b.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', background: 'var(--glass-soft)', borderRadius: '12px', cursor: 'pointer', border: selectedImportIds.includes(b.id) ? '1px solid var(--accent-color)' : '1px solid var(--glass-line)' }}>
                       <input
                         type="checkbox"
                         checked={selectedImportIds.includes(b.id)}
@@ -749,7 +757,7 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
                 <ActionButton className="btn btn-primary btn-full" onClick={handleImportSubmit} disabled={selectedImportIds.length === 0 || importing}>
                   {importing ? tr("导入中...") : tr('确认导入选中 ({count} 只)', { count: selectedImportIds.length })}
                 </ActionButton>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '2px 0' }}><div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }} /><span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{tr("或者")}</span><div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }} /></div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '2px 0' }}><div style={{ flex: 1, height: '1px', background: 'var(--glass-line)' }} /><span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{tr("或者")}</span><div style={{ flex: 1, height: '1px', background: 'var(--glass-line)' }} /></div>
                 <button className="btn btn-ghost btn-full" onClick={() => { setShowImportModal(false); onAddBeetle(currentBatch); }}>
                   {tr("➕ 手工录入并加入当前批次")}
                 </button>
@@ -769,10 +777,10 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
 
               <div style={{ maxHeight: '300px', overflowY: 'auto', marginBottom: '20px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {unassignedCosts.length === 0 ? (
-                  <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '20px', background: 'rgba(255,255,255,0.03)', borderRadius: '8px' }}>{tr("当前没有无批次的账单记录")}</div>
+                  <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '20px', background: 'var(--glass-soft)', border: '1px solid var(--glass-line)', borderRadius: '12px' }}>{tr("当前没有无批次的账单记录")}</div>
                 ) : (
                   unassignedCosts.map(c => (
-                    <label key={c.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '8px', cursor: 'pointer', border: selectedImportCostIds.includes(c.id) ? '1px solid var(--accent-color)' : '1px solid transparent' }}>
+                    <label key={c.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', background: 'var(--glass-soft)', borderRadius: '12px', cursor: 'pointer', border: selectedImportCostIds.includes(c.id) ? '1px solid var(--accent-color)' : '1px solid var(--glass-line)' }}>
                       <input
                         type="checkbox"
                         checked={selectedImportCostIds.includes(c.id)}
@@ -808,7 +816,7 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
                 <ActionButton className="btn btn-primary btn-full" onClick={handleImportCostSubmit} disabled={selectedImportCostIds.length === 0 || importingCost}>
                   {importingCost ? tr("导入中...") : tr('确认导入选中 ({count} 笔)', { count: selectedImportCostIds.length })}
                 </ActionButton>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '2px 0' }}><div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }} /><span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{tr("或者")}</span><div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }} /></div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '2px 0' }}><div style={{ flex: 1, height: '1px', background: 'var(--glass-line)' }} /><span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{tr("或者")}</span><div style={{ flex: 1, height: '1px', background: 'var(--glass-line)' }} /></div>
                 <button className="btn btn-ghost btn-full" onClick={() => { setShowImportCostModal(false); onNavigateToCosts('add'); }}>
                   {tr("➕ 手工录入新账单")}
                 </button>
@@ -827,33 +835,35 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
 
   return (
     <div className="batch-home">
-      <div className="batch-header">
-        <h2 style={{ fontSize: '18px', margin: 0 }}>{tr("📦 批次管理看板")}</h2>
+      <div className="batch-header batch-station-header">
+        <div className="batch-station-title-wrap">
+          <h2 className="batch-station-title">{tr("📦 批次管理看板")}</h2>
+        </div>
         {isCreating ? (
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div className="batch-inline-form">
             <input
               type="text"
-              className="input"
+              className="input batch-create-input"
               value={newBatchInput}
               onChange={e => setNewBatchInput(e.target.value)}
               placeholder={tr("输入新批次名")}
-              style={{ margin: 0, padding: '4px 12px', fontSize: '13px', width: '120px' }}
             />
             <ActionButton className="btn btn-primary btn-small" onClick={handleCreateBatch}>{tr("保存")}</ActionButton>
-            <button className="btn btn-ghost btn-small" onClick={() => setIsCreating(false)}>{tr("取消")}</button>
+            <button type="button" className="btn btn-ghost btn-small" onClick={() => setIsCreating(false)}>{tr("取消")}</button>
           </div>
         ) : (
-          <ActionButton clear className="btn-ghost" onClick={() => setIsCreating(true)} style={{ padding: '4px 12px', fontSize: '13px', border: '1px dashed rgba(255,255,255,0.2)' }}>
+          <ActionButton className="btn btn-primary batch-create-btn" onClick={() => setIsCreating(true)}>
             {tr("➕ 新建空批次")}
           </ActionButton>
         )}
+        <div className="batch-scale-rule" aria-hidden="true" />
       </div>
 
       {summaryError && (
-        <div role="alert" style={{ textAlign: 'center', padding: '20px', marginBottom: '16px', color: 'var(--text-secondary)', background: 'rgba(255,107,107,0.08)', border: '1px solid rgba(255,107,107,0.3)', borderRadius: '12px' }}>
-          <div style={{ color: 'var(--cost-expense)', fontWeight: '700', marginBottom: '8px' }}>{tr("批次汇总暂时加载失败")}</div>
-          <div style={{ fontSize: '13px', marginBottom: '14px' }}>{tr("请求失败不代表批次或记录为空。")}</div>
-          <button type="button" className="btn-ghost" onClick={loadSummary} style={{ padding: '8px 18px' }}>
+        <div role="alert" className="batch-error-banner">
+          <div className="batch-error-title">{tr("批次汇总暂时加载失败")}</div>
+          <div className="batch-error-desc">{tr("请求失败不代表批次或记录为空。")}</div>
+          <button type="button" className="btn btn-ghost btn-small" onClick={loadSummary}>
             {tr("重新加载")}
           </button>
         </div>
@@ -863,25 +873,28 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
         <div
           className="card batch-overview"
           {...cardButton} onClick={() => onNavigateToCosts('summary')}
-          style={{ padding: '16px', marginBottom: '24px', background: 'linear-gradient(135deg, rgba(77, 171, 247, 0.15) 0%, rgba(77, 171, 247, 0.05) 100%)', border: '1px solid rgba(77, 171, 247, 0.3)', cursor: 'pointer', transition: 'all 0.2s' }}
           title={tr("点击查看详细财务大盘")}
         >
-          <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px', textAlign: 'center' }}>{tr("全盘总盈亏")} <span style={{ fontSize: '10px', opacity: 0.7 }}>{tr("(点击查看明细)")}</span></div>
-          <div style={{ fontSize: '28px', fontWeight: '800', textAlign: 'center', color: globalProfit >= 0 ? 'var(--cost-income)' : 'var(--cost-expense)', marginBottom: '16px', fontFamily: 'system-ui' }}>
-            {globalProfit >= 0 ? '+' : '-'}¥{Math.abs(globalProfit).toFixed(2)}
+          <div className="batch-overview-head">
+            <span className="batch-overview-label">
+              {tr("全盘总盈亏")} <span className="batch-overview-hint">{tr("(点击查看明细)")}</span>
+            </span>
+            <div className={`batch-overview-profit ${globalProfit >= 0 ? 'is-income' : 'is-expense'}`}>
+              {globalProfit >= 0 ? '+' : '-'}¥{Math.abs(globalProfit).toFixed(2)}
+            </div>
           </div>
-          <div className="batch-metrics" style={{ gap: '8px', textAlign: 'center', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '12px' }}>
-            <div>
-              <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{tr("总支出")}</div>
-              <div style={{ fontSize: '13px', color: 'var(--cost-expense)', fontWeight: 'bold' }}>¥{globalExpense.toFixed(2)}</div>
+          <div className="batch-metrics batch-overview-metrics">
+            <div className="batch-metric-cell">
+              <div className="batch-metric-label">{tr("总支出")}</div>
+              <div className="batch-metric-value is-expense">¥{globalExpense.toFixed(2)}</div>
             </div>
-            <div>
-              <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{tr("总收入")}</div>
-              <div style={{ fontSize: '13px', color: 'var(--cost-income)', fontWeight: 'bold' }}>¥{globalIncome.toFixed(2)}</div>
+            <div className="batch-metric-cell batch-metric-divider">
+              <div className="batch-metric-label">{tr("总收入")}</div>
+              <div className="batch-metric-value is-income">¥{globalIncome.toFixed(2)}</div>
             </div>
-            <div>
-              <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{tr("总在棚甲虫")}</div>
-              <div style={{ fontSize: '13px', color: 'var(--text-primary)', fontWeight: 'bold' }}>{globalBeetles} {tr("只")}</div>
+            <div className="batch-metric-cell">
+              <div className="batch-metric-label">{tr("总在棚甲虫")}</div>
+              <div className="batch-metric-value">{globalBeetles} {tr("只")}</div>
             </div>
           </div>
         </div>
@@ -889,8 +902,14 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
 
       {batches.length === 0 ? (
         summaryError ? null : (
-          <div className="card" style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
-            {tr("当前没有任何批次记录")}
+          <div className="card batch-empty-station">
+            <svg className="batch-empty-emblem" width="54" height="42" viewBox="0 0 54 42" fill="none" aria-hidden="true">
+              <rect x="4" y="6" width="46" height="24" rx="7" stroke="var(--brass-line)" strokeWidth="1.4" />
+              <path d="M12 18h30" stroke="var(--accent-color)" strokeOpacity="0.45" strokeWidth="1.2" strokeLinecap="round" />
+              <line x1="6" y1="37" x2="48" y2="37" stroke="var(--brass-line)" strokeWidth="1.2" />
+              <path d="M10 34v3M16 35v2M22 33v4M28 35v2M34 34v3M40 35v2M44 33v4" stroke="var(--brass)" strokeWidth="1.15" strokeLinecap="round" />
+            </svg>
+            <div className="batch-empty-text">{tr("当前没有任何批次记录")}</div>
           </div>
         )
       ) : (
@@ -900,47 +919,41 @@ export default function BatchManagement({ showToast, setConfirmModal, currentBat
             return (
               <div
                 key={idx}
-                className="card list-card"
+                className="card list-card batch-card"
                 {...cardButton} onClick={() => handleSelectBatch(b.batchName)}
-                style={{ cursor: 'pointer' }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '16px' }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px', overflowWrap: 'anywhere' }}>
-                      <span style={{ fontSize: '22px', flexShrink: 0 }}>{b.batchName === '无批次' ? '📁' : '📦'}</span>
-                      {tv(b.batchName)}
+                <div className="batch-card-head">
+                  <div className="batch-card-identity">
+                    <div className="batch-card-name">
+                      <span className="batch-card-icon"><BatchGlyph unassigned={b.batchName === '无批次'} size={19} /></span>
+                      <span>{tv(b.batchName)}</span>
                     </div>
                     {(b.batchStartDate || b.latestActivityDate) && (
-                      <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '6px' }}>
+                      <div className="batch-card-date">
                         {tr("起始日期:")} {b.batchStartDate || b.latestActivityDate}
                       </div>
                     )}
                   </div>
-                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '4px' }}>{tr("总净利润")}</div>
-                    <div style={{
-                      fontSize: '18px',
-                      fontWeight: '800',
-                      color: profit > 0 ? 'var(--cost-income)' : profit < 0 ? 'var(--cost-expense)' : 'var(--text-primary)',
-                      fontFamily: 'system-ui'
-                    }}>
+                  <div className="batch-card-profit-wrap">
+                    <div className="batch-metric-label">{tr("总净利润")}</div>
+                    <div className={`batch-card-profit ${profit > 0 ? 'is-income' : profit < 0 ? 'is-expense' : ''}`}>
                       {profit > 0 ? '+' : profit < 0 ? '-' : ''}¥{Math.abs(profit).toFixed(2)}
                     </div>
                   </div>
                 </div>
 
-                <div className="batch-metrics" style={{ gap: '12px', background: 'rgba(0,0,0,0.2)', padding: '12px', borderRadius: '12px' }}>
-                  <div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>{tr("总支出")}</div>
-                    <div style={{ fontSize: '14px', color: 'var(--cost-expense)', fontWeight: 'bold' }}>¥{b.totalExpense?.toFixed(2) || '0.00'}</div>
+                <div className="batch-metrics batch-card-metrics">
+                  <div className="batch-metric-cell">
+                    <div className="batch-metric-label">{tr("总支出")}</div>
+                    <div className="batch-metric-value is-expense">¥{b.totalExpense?.toFixed(2) || '0.00'}</div>
                   </div>
-                  <div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>{tr("总收入")}</div>
-                    <div style={{ fontSize: '14px', color: 'var(--cost-income)', fontWeight: 'bold' }}>¥{b.totalIncome?.toFixed(2) || '0.00'}</div>
+                  <div className="batch-metric-cell batch-metric-divider">
+                    <div className="batch-metric-label">{tr("总收入")}</div>
+                    <div className="batch-metric-value is-income">¥{b.totalIncome?.toFixed(2) || '0.00'}</div>
                   </div>
-                  <div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>{tr("甲虫数量")}</div>
-                    <div style={{ fontSize: '14px', color: 'var(--text-primary)', fontWeight: 'bold' }}>{b.beetleCount || 0} {tr("只")}</div>
+                  <div className="batch-metric-cell">
+                    <div className="batch-metric-label">{tr("甲虫数量")}</div>
+                    <div className="batch-metric-value">{b.beetleCount || 0} {tr("只")}</div>
                   </div>
                 </div>
               </div>

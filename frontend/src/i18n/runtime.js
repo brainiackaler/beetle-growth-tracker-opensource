@@ -6,6 +6,7 @@ export const LANGUAGE_MODES = ['system', 'zh-CN', 'zh-TW', 'en'];
 
 const TRADITIONAL_PHRASES = {
   '甲虫手记 · 饲育、繁殖与成长记录': '甲蟲手記 · 飼育、繁殖與成長紀錄',
+  '饲育、繁殖与成长记录': '飼育、繁殖與成長紀錄',
   '甲虫手记': '甲蟲手記',
   '界面语言': '介面語言',
   '当前语言': '目前語言',

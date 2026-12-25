@@ -15,6 +15,7 @@ export const EN_TRANSLATIONS = {
   '当前语言': 'Current language',
   '甲虫手记': 'BeetleLog',
   '甲虫手记 · 饲育、繁殖与成长记录': 'BeetleLog · Care, Breeding & Growth',
+  '饲育、繁殖与成长记录': 'Care, breeding and growth',
   '甲虫成长记录': 'BeetleLog',
   '甲虫成长记录 - 私人版': 'BeetleLog - Private',
   '甲虫成长记录 - 追踪与记录甲虫成长曲线': 'BeetleLog · Care, Breeding & Growth',
