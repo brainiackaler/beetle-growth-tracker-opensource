@@ -32,7 +32,7 @@ import { translate as tr, translateValue as tv, useI18n } from './i18n';
 
 
 
-const beetleLogo = "/branding/v2/beetle-icon-192.png";
+const beetleLogo = "/branding/v3/beetle-icon-192.png";
 
 
 
@@ -4074,64 +4074,96 @@ export default function App() {
       {!isAuthorized ? (
 
         <main className="login-overlay">
+          <div className="login-ambient-art" aria-hidden="true">
+            <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
+              <path
+                d="M -60 760 C 260 540, 620 440, 1520 510"
+                stroke="var(--brass-line)"
+                strokeOpacity="0.28"
+                strokeWidth="1"
+              />
+              <path
+                d="M 960 -40 C 880 280, 990 590, 1280 940"
+                stroke="var(--accent-color)"
+                strokeOpacity="0.14"
+                strokeWidth="1"
+              />
+            </svg>
+          </div>
+
           <div className="login-language-switcher">
             <LanguageSwitcher />
           </div>
 
-          <div className="login-brand">
-            <img src={beetleLogo} alt="" crossOrigin="anonymous" width="80" height="80" />
-            <h2 className="brand-title">{tr("甲虫手记")}</h2>
-          </div>
+          <div className="login-stage">
+            <section className="login-specimen-pane">
+              <svg
+                className="login-specimen-art"
+                viewBox="0 0 420 460"
+                preserveAspectRatio="xMidYMid slice"
+                fill="none"
+                aria-hidden="true"
+              >
+                <defs>
+                  <linearGradient id="os-elytra-arc" x1="0.1" y1="0" x2="0.9" y2="1">
+                    <stop offset="0%" stopColor="var(--accent-color)" stopOpacity="0.28" />
+                    <stop offset="52%" stopColor="var(--peacock)" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="var(--brass-bright)" stopOpacity="0.28" />
+                  </linearGradient>
+                  <linearGradient id="os-vein-fade" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="var(--brass-bright)" stopOpacity="0.24" />
+                    <stop offset="100%" stopColor="var(--accent-color)" stopOpacity="0.03" />
+                  </linearGradient>
+                </defs>
+                <path d="M -30 330 C 48 165, 198 78, 382 96" stroke="url(#os-elytra-arc)" strokeWidth="1.2" />
+                <path d="M -10 382 C 74 220, 224 134, 412 152" stroke="url(#os-elytra-arc)" strokeWidth="0.9" strokeOpacity="0.72" />
+                <path d="M 280 -10 C 266 112, 294 218, 396 318" stroke="url(#os-vein-fade)" strokeWidth="1" />
+                <path d="M 276 88 C 314 102, 356 106, 424 94" stroke="url(#os-vein-fade)" strokeWidth="0.8" />
+                <path d="M 294 176 C 334 188, 376 198, 424 196" stroke="url(#os-vein-fade)" strokeWidth="0.8" />
+                <circle cx="358" cy="58" r="26" stroke="var(--brass-line)" strokeWidth="0.85" strokeDasharray="3 4" />
+                <line x1="358" y1="24" x2="358" y2="38" stroke="var(--brass-line)" strokeWidth="0.9" />
+                <line x1="358" y1="78" x2="358" y2="92" stroke="var(--brass-line)" strokeWidth="0.9" />
+                <line x1="324" y1="58" x2="338" y2="58" stroke="var(--brass-line)" strokeWidth="0.9" />
+                <line x1="378" y1="58" x2="392" y2="58" stroke="var(--brass-line)" strokeWidth="0.9" />
+              </svg>
 
-          <div className="login-body">
-          <LoginRegister onLoginSuccess={handleLoginSuccess} />
-
-          </div>
-
-
-
-          <div className="login-api">
-
-            {showApiConfig && (
-
-              <div style={{ marginBottom: '16px' }}>
-
-                <form onSubmit={handleUpdateApiBase}>
-
-                  <input
-
-                    type="text"
-
-                    className="input"
-
-                    value={apiBase}
-
-                    onChange={(e) => setApiBaseState(e.target.value)}
-
-                    placeholder={tr("后端 API 地址")} aria-label={tr("后端 API 地址")}
-
-                    style={{ marginBottom: 0, fontSize: '12px' }}
-
-                  />
-
-                  <button type="submit" className="btn btn-primary" style={{ fontSize: '12px' }}>{tr("应用")}</button>
-
-                </form>
-
+              <div className="login-brand">
+                <img src={beetleLogo} alt="" crossOrigin="anonymous" width="92" height="92" />
+                <div>
+                  <h2 className="brand-title">{tr("甲虫手记")}</h2>
+                  <span className="login-caption">{tr("饲育、繁殖与成长记录")}</span>
+                </div>
               </div>
 
-            )}
+              <div className="login-scale-rule" aria-hidden="true" />
+            </section>
 
-            <div style={{ textAlign: 'center' }}>
+            <div className="login-body">
+              <LoginRegister onLoginSuccess={handleLoginSuccess} />
 
-              <button type="button" className="btn-link" onClick={() => setShowApiConfig(!showApiConfig)} style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+              <div className="login-api">
+                {showApiConfig && (
+                  <div className="login-api-panel">
+                    <form onSubmit={handleUpdateApiBase}>
+                      <input
+                        type="text"
+                        className="input"
+                        value={apiBase}
+                        onChange={(e) => setApiBaseState(e.target.value)}
+                        placeholder={tr("后端 API 地址")} aria-label={tr("后端 API 地址")}
+                      />
+                      <button type="submit" className="btn btn-primary btn-small">{tr("应用")}</button>
+                    </form>
+                  </div>
+                )}
 
-                {showApiConfig ? tr("隐藏端点配置") : tr("修改端点配置")}
-
-              </button>
-
+                <div className="login-api-toggle">
+                  <button type="button" className="btn-link" onClick={() => setShowApiConfig(!showApiConfig)}>
+                    {showApiConfig ? tr("隐藏端点配置") : tr("修改端点配置")}
+                  </button>
+                </div>
+              </div>
             </div>
-
           </div>
 
         </main>

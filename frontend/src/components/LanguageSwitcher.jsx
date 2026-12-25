@@ -11,7 +11,22 @@ export default function LanguageSwitcher({ compact = false }) {
 
   return (
     <label className={`language-switcher${compact ? ' language-switcher-compact' : ''}`}>
-      <span aria-hidden="true">🌐</span>
+      <svg
+        className="language-switcher-icon"
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="9.5" />
+        <path d="M2.8 12h18.4" />
+        <path d="M12 2.5a13.5 13.5 0 0 1 0 19 13.5 13.5 0 0 1 0-19Z" />
+      </svg>
       {!compact && <span className="language-switcher-label">{tr('界面语言')}</span>}
       <select
         value={mode}

@@ -1,4 +1,5 @@
 import { PendingLabel } from './common/LoadingIndicator';
+import { ActionButton } from './DockGlass';
 import { useState } from 'react';
 import * as api from '../utils/api';
 import { translate as tr } from '../i18n';
@@ -41,75 +42,60 @@ export default function LoginRegister({ onLoginSuccess }) {
 
   return (
     <div className="login-form-wrap">
-      <div className="card login-card" style={{ width: '100%', maxWidth: '400px', padding: '32px 24px', textAlign: 'center' }}>
-        <h2 style={{ marginBottom: '24px', fontSize: '24px', fontWeight: 'bold' }}>
+      <div className="card login-card">
+        <h2 className="login-card-title">
           {tr(isLogin ? '欢迎回来' : '注册新账号')}
         </h2>
 
         {error && (
-          <div style={{ background: 'rgba(255, 107, 107, 0.1)', color: 'var(--cost-expense)', padding: '12px', borderRadius: '8px', marginBottom: '20px', fontSize: '14px' }}>
+          <div role="alert" className="login-error">
             {tr(error)}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <form onSubmit={handleSubmit} className="login-form">
           <input
             type="text"
             aria-label={tr("👤 你的账号 (用户名)")}
             autoComplete="username"
-            className="input"
+            className="input login-input"
             placeholder={tr('👤 你的账号 (用户名)')}
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             disabled={loading}
-            style={{ fontSize: '15px', padding: '14px', marginBottom: 0 }}
           />
           <input
             type="password"
             aria-label={tr("🔑 你的密码")}
             autoComplete={isLogin ? "current-password" : "new-password"}
-            className="input"
+            className="input login-input"
             placeholder={tr('🔑 你的密码')}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             disabled={loading}
-            style={{ fontSize: '15px', padding: '14px', marginBottom: 0 }}
           />
-          <button
+          <ActionButton
             type="submit"
-            className="btn btn-primary"
-            style={{
-              width: '100%',
-              padding: '14px',
-              fontSize: '16px',
-              marginTop: '8px',
-              opacity: loading ? 0.7 : 1
-            }}
+            className="btn btn-primary login-submit"
             disabled={loading}
           >
             <PendingLabel pending={loading} label={tr("处理中...")}>{tr(isLogin ? '登 录' : '注 册')}</PendingLabel>
-          </button>
+          </ActionButton>
         </form>
 
-        <div style={{ marginTop: '24px', fontSize: '14px', color: 'var(--text-secondary)' }}>
-          {tr(isLogin ? '还没有账号？' : '已有账号？')}
+        <div className="login-switch-row">
+          <span>{tr(isLogin ? '还没有账号？' : '已有账号？')}</span>
           <button
+            type="button"
+            className="login-switch-btn"
             onClick={() => { setIsLogin(!isLogin); setError(''); }}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: 'var(--accent-color)',
-              cursor: 'pointer',
-              fontWeight: 'bold',
-              marginLeft: '8px'
-            }}
           >
             {tr(isLogin ? '立即注册' : '返回登录')}
           </button>
         </div>
 
         {!isLogin && (
-          <div style={{ marginTop: '16px', fontSize: '12px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)', padding: '10px', borderRadius: '8px' }}>
+          <div className="login-migration-note">
             {tr('💡 提示：注册的第一个账号将自动认领所有现存未绑定主人的老数据，实现无缝迁移。')}
           </div>
         )}

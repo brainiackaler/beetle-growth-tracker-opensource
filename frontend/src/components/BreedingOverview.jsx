@@ -215,7 +215,12 @@ export default function BreedingOverview({ showToast, onSelectBeetle }) {
         <div>
 
           <div className="breeding-title-block">
-            <span className="breeding-title-icon" aria-hidden="true">🎀</span>
+            <span className="breeding-title-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 20.5 5 13.5a4.6 4.6 0 0 1 6.5-6.5l.5.5.5-.5a4.6 4.6 0 0 1 6.5 6.5Z" />
+                <path d="M12 8.5v7" strokeOpacity="0.45" />
+              </svg>
+            </span>
             <div>
               <span className="breeding-eyebrow">BREEDING OVERVIEW</span>
               <h2>{tr("繁殖记录总览")}</h2>
