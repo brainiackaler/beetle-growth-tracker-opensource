@@ -119,7 +119,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-java@v5
         with:
-          distribution: temurin
+          distribution: corretto
           java-version: "8"
           cache: maven
       - name: Test backend

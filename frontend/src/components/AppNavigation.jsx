@@ -53,10 +53,11 @@ export default function AppNavigation({
       <header className="app-header" data-glass-overlay="">
         <h1 className="shell-brand-heading">
           <span className="brand shell-brand">
-            <img src={logo} alt="" width="32" height="32" crossOrigin="anonymous" />
+            <img src={logo} alt="" width="38" height="38" crossOrigin="anonymous" />
             <span className="brand-title">{tr('甲虫手记')}</span>
           </span>
         </h1>
+        <span className="shell-header-scale" aria-hidden="true" />
         <div className="shell-header-tools">
           <button type="button" className="shell-icon-button" data-glass-host="" data-glass-isolate="" aria-haspopup="dialog" onClick={event => {
               event.currentTarget.focus({ preventScroll: true });

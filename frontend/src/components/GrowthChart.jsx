@@ -4,10 +4,10 @@ import { translate as tr } from '../i18n';
 
 
 const COLORS = {
-  weight:      { line: '#5dbd8a', fill: 'rgba(93,189,138,0.15)', dot: '#8fe0b0' },
-  length:      { line: '#64c8ff', fill: 'rgba(100,200,255,0.15)', dot: '#a0dcff' },
-  temperature: { line: '#ffb060', fill: 'rgba(255,176,96,0.15)',  dot: '#ffd0a0' },
-  humidity:    { line: '#c896ff', fill: 'rgba(200,150,255,0.15)', dot: '#dcbfff' }
+  weight:      { line: '#43dba9', fill: 'rgba(67,219,169,0.18)', dot: '#74e8c1' },
+  length:      { line: '#5cc2f2', fill: 'rgba(92,194,242,0.18)', dot: '#94d9fa' },
+  temperature: { line: '#e5c36c', fill: 'rgba(229,195,108,0.18)', dot: '#f3d893' },
+  humidity:    { line: '#c6a2f5', fill: 'rgba(198,162,245,0.18)', dot: '#dcc4fb' }
 };
 
 const UNITS = {
@@ -62,7 +62,7 @@ export default function GrowthChart({ records = [] }) {
 
     if (points.length < 2 || width < 100 || height < 80) return;
     const light = window.matchMedia('(prefers-color-scheme: light)').matches;
-    const accent = { weight: '#126839', length: '#195b99', temperature: '#a04a0a', humidity: '#743f96' }[activeTab];
+    const accent = { weight: '#0c6e54', length: '#17618f', temperature: '#9a6a12', humidity: '#68479c' }[activeTab];
     const color = light ? { ...COLORS[activeTab], line: accent, dot: accent } : COLORS[activeTab];
     const style = getComputedStyle(canvas);
     const ink = style.getPropertyValue('--text-secondary').trim();
@@ -109,6 +109,20 @@ export default function GrowthChart({ records = [] }) {
       ctx.stroke();
 
       ctx.fillText(val.toFixed(1), padLeft - 8, y);
+    }
+
+    // --- Draw Brass-Calibrated Baseline Ticks ---
+    const brassStroke = style.getPropertyValue('--brass-line').trim() || style.getPropertyValue('--chart-rule').trim();
+    ctx.strokeStyle = brassStroke;
+    ctx.lineWidth = 1;
+    const tickCount = 20;
+    for (let t = 0; t <= tickCount; t++) {
+      const tx = padLeft + (chartW / tickCount) * t;
+      const major = t % 5 === 0;
+      ctx.beginPath();
+      ctx.moveTo(tx, padTop + chartH);
+      ctx.lineTo(tx, padTop + chartH + (major ? 5 : 2.5));
+      ctx.stroke();
     }
 
     // --- Calculate Node Coordinates ---
